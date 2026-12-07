@@ -59,11 +59,12 @@ jobs:
       - run: npx cap sync android
       - name: Build signed release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
       - name: Prepare files
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk refiq.apk
           cp refiq.apk "refiq-$VERSION_NAME.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "refiq-$VERSION_NAME.aab"
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -74,6 +75,8 @@ jobs:
           body: |
             تطبيق رفيق لأندرويد. حمّل ملف refiq.apk وثبّته على الجوال.
             Refiq for Android. Download refiq.apk and install it on the phone.
+            The .aab file is for uploading to Google Play Console.
           files: |
             refiq.apk
             refiq-${{ env.VERSION_NAME }}.apk
+            refiq-${{ env.VERSION_NAME }}.aab
