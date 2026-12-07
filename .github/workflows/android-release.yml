@@ -1,0 +1,66 @@
+name: Publish Android app (public download)
+
+# Builds a signed Refiq APK and publishes it as a GitHub release.
+# Permanent public link (always the newest version):
+#   https://github.com/kq03724-ship-it/Observtion-Amran/releases/latest/download/refiq.apk
+# Needs two repository secrets: ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check signing secrets
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD secrets first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/refiq-release.jks"
+          echo "RELEASE_KEYSTORE=$RUNNER_TEMP/refiq-release.jks" >> "$GITHUB_ENV"
+          echo "RELEASE_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Build signed release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Prepare files
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk refiq.apk
+          cp refiq.apk "refiq-$VERSION_NAME.apk"
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          name: رفيق Refiq ${{ env.VERSION_NAME }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            تطبيق رفيق لأندرويد. حمّل ملف refiq.apk وثبّته على الجوال.
+            Refiq for Android. Download refiq.apk and install it on the phone.
+          files: |
+            refiq.apk
+            refiq-${{ env.VERSION_NAME }}.apk

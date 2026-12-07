@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "om.amran.refiq"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI sets these for each published release so phones accept the update.
+        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+        versionName System.getenv("VERSION_NAME") ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +23,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Permanent release key. It is never stored in the repo: CI writes it from the
+    // ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD secrets. Every update must use the same key.
+    signingConfigs {
+        release {
+            def ks = System.getenv("RELEASE_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias "refiq"
+                keyPassword System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            if (System.getenv("RELEASE_KEYSTORE")) signingConfig signingConfigs.release
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
