@@ -1,0 +1,12 @@
+.star-border { position: relative; display: inline-block; overflow: hidden; padding: 2px; border-radius: var(--sb-radius); }
+.star-border__inner { position: relative; z-index: 1; }
+.star-border__glow {
+  position: absolute; z-index: 0; width: 300%; height: 50%; border-radius: 50%; opacity: .7; pointer-events: none;
+  background: radial-gradient(circle, var(--sb-color), transparent 10%);
+  animation-duration: var(--sb-speed); animation-timing-function: linear; animation-iteration-count: infinite; animation-direction: alternate;
+}
+.star-border__glow--bottom { bottom: -12px; right: -250%; animation-name: star-bottom; }
+.star-border__glow--top { top: -12px; left: -250%; animation-name: star-top; }
+@keyframes star-bottom { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(-100%, 0); opacity: 0; } }
+@keyframes star-top { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(100%, 0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .star-border__glow { animation: none; opacity: .35; } }

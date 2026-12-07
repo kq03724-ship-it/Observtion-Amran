@@ -1,0 +1,68 @@
+// The 7 fields of the HSE observation card, in the original order and with the original wording.
+// Option values are the database's own (English) words, so reports keep their meaning in every language.
+export const STEPS = [
+  { key: 'location', icon: 'pin', type: 'location', max: 200,
+    label: { en: 'Location', ar: 'الموقع' },
+    q: { en: 'Where did you make the observation?', ar: 'أين لاحظت ذلك؟' },
+    ph: { en: 'Exact location, e.g. Warehouse B, Loading Bay 2', ar: 'الموقع بدقة، مثال: المستودع B، رصيف التحميل 2' },
+    hint: { en: 'Choose the site, then be as specific as possible so the safety team can find the issue.', ar: 'اختر الموقع ثم كن دقيقاً قدر الإمكان ليتمكن فريق السلامة من إيجاد المشكلة ومعالجتها.' } },
+  { key: 'classification', icon: 'warn', type: 'choice',
+    label: { en: 'Classification', ar: 'التصنيف' },
+    q: { en: 'Unsafe Act / Safe Act', ar: 'سلوك غير آمن أم سلوك آمن؟' },
+    options: [
+      { value: 'Unsafe Act', cls: 'unsafe', icon: 'warn', en: 'Unsafe Act', ar: 'سلوك غير آمن' },
+      { value: 'Safe Act', cls: 'safe', icon: 'shield', en: 'Safe Act', ar: 'سلوك آمن' }],
+    hint: { en: 'Classify your observation as an unsafe act or a safe act.', ar: 'صنّف ملاحظتك: سلوك آمن أو سلوك غير آمن.' },
+    hints: {
+      'Unsafe Act': { en: 'An unsafe act is a condition or behavior that may lead to harm.', ar: 'السلوك غير الآمن هو حالة أو تصرّف قد يؤدي إلى ضرر.' },
+      'Safe Act': { en: 'A safe act is a positive behavior that should be encouraged.', ar: 'السلوك الآمن هو تصرّف إيجابي ينبغي تشجيعه.' } } },
+  { key: 'date', icon: 'cal', type: 'date',
+    label: { en: 'Date of finding', ar: 'تاريخ الملاحظة' },
+    q: { en: 'Date of finding?', ar: 'متى لاحظت ذلك؟' },
+    hint: { en: 'The date you noticed it — for timely follow-up.', ar: 'يساعد التاريخ على متابعة المشكلة في الوقت المناسب.' } },
+  { key: 'findings', icon: 'search', type: 'textarea', max: 4000,
+    label: { en: 'Findings', ar: 'الملاحظات' },
+    q: { en: 'What did you observe?', ar: 'صِف ما لاحظته' },
+    ph: { en: 'e.g. Forklift driver moving pallets without a fastened seatbelt', ar: 'مثال: سائق الرافعة الشوكية ينقل المنصات دون ربط حزام الأمان' },
+    hint: { en: 'Give clear details about the condition or behavior you witnessed.', ar: 'قدّم تفاصيل واضحة عن الحالة أو السلوك الذي شاهدته.' } },
+  { key: 'evidence', icon: 'clip', type: 'file',
+    label: { en: 'Evidence', ar: 'الدليل' },
+    q: { en: 'Upload evidence', ar: 'أرفق صورة أو مستنداً كدليل' },
+    hint: { en: 'One photo or PDF, up to 10 MB. Optional — skip if you have none.', ar: 'صورة أو ملف PDF واحد بحد أقصى 10 ميغابايت. اختياري.' } },
+  { key: 'status', icon: 'flag', type: 'choice',
+    label: { en: 'Resolution state', ar: 'حالة المعالجة' },
+    q: { en: 'Resolution state?', ar: 'ما حالة المعالجة؟' },
+    options: [
+      { value: 'Open', cls: 'open', icon: 'flag', en: 'Open', ar: 'مفتوحة' },
+      { value: 'Pending', cls: 'pending', icon: 'flag', en: 'Pending', ar: 'قيد الانتظار' },
+      { value: 'Closed', cls: 'closed', icon: 'check', en: 'Closed', ar: 'مغلقة' }],
+    hint: { en: 'New issue → Open · being handled → Pending · already fixed → Closed.', ar: 'مشكلة جديدة ← مفتوحة · قيد المعالجة ← قيد الانتظار · تم حلّها ← مغلقة' } },
+  { key: 'observer', icon: 'user', type: 'text', max: 120,
+    label: { en: 'Observer', ar: 'المُبلِّغ' },
+    q: { en: 'Observer name / Employee ID', ar: 'اسمك أو رقمك الوظيفي' },
+    ph: { en: 'e.g. Ahmed Ali / 10452', ar: 'مثال: أحمد علي / 10452' },
+    hint: { en: 'So the safety team knows who reported it and can follow up with you.', ar: 'ليعرف فريق السلامة من قدّم البلاغ ويتمكن من متابعتك.' } },
+];
+
+export const UI = {
+  ar: {
+    title: 'رفيق · بطاقة ملاحظة السلامة', tag: 'بطاقة ملاحظة السلامة', step: 'الخطوة', of: 'من',
+    sent: 'تم الإرسال', complete: 'مكتمل', summary: 'ملخص البلاغ', back: 'رجوع', next: 'التالي', skip: 'تخطي', review: 'مراجعة',
+    readyAll: 'اكتملت الحقول السبعة', ready: 'البلاغ جاهز للإرسال', check: 'راجع بياناتك ثم اضغط «إرسال».',
+    submit: 'إرسال', sending: 'جارٍ الإرسال…', thanks: 'شكراً لك! تم تسجيل ملاحظتك.', reviewed: 'سيقوم فريق السلامة بمراجعتها.',
+    report: 'رقم البلاغ', stay: 'حافظ على سلامتك', again: 'ملاحظة جديدة', loading: 'جارٍ التحميل…',
+    unavailable: 'النموذج غير متاح حالياً', contact: 'تواصل مع فريق السلامة.', notSent: 'لم يُرسَل البلاغ، تحقق من الاتصال وحاول مجدداً.',
+    addFile: 'إضافة ملف', fileHint: 'صورة أو PDF · حتى 10 ميغابايت', remove: 'إزالة الملف', badType: 'استخدم صورة (JPG, PNG, WEBP, HEIC) أو ملف PDF',
+    tooBig: 'الملف أكبر من 10 ميغابايت', site: 'الموقع', foot: 'كل ملاحظة تصنع بيئة عمل أكثر أماناً', staff: 'دخول فريق السلامة', home: 'الرئيسية',
+  },
+  en: {
+    title: 'Refiq · HSE Observation Card', tag: 'HSE Observation Card', step: 'Step', of: 'of',
+    sent: 'Sent', complete: 'Complete', summary: 'Your report', back: 'Back', next: 'Next', skip: 'Skip', review: 'Review',
+    readyAll: 'All 7 fields completed', ready: 'Ready to submit', check: 'Check your report summary, then press Submit.',
+    submit: 'Submit', sending: 'Submitting…', thanks: 'Thank you! Your observation is recorded.', reviewed: 'It will be reviewed by the HSE team.',
+    report: 'Report', stay: 'Stay Safe', again: 'New observation', loading: 'Loading…',
+    unavailable: 'This form is not available right now', contact: 'Please contact the HSE team.', notSent: 'Not sent. Check your connection and try again.',
+    addFile: 'Add file', fileHint: 'Photo or PDF · up to 10 MB', remove: 'Remove file', badType: 'Use a photo (JPG, PNG, WEBP, HEIC) or a PDF',
+    tooBig: 'This file is larger than 10 MB', site: 'Site', foot: 'Every report makes a safer workplace', staff: 'HSE team login', home: 'Home',
+  },
+};

@@ -1,0 +1,11 @@
+{
+  "appId": "om.amran.refiq",
+  "appName": "رفيق",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0a1f52" },
+  "ios": { "backgroundColor": "#0a1f52", "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "launchAutoHide": true, "backgroundColor": "#0a1f52", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#0a1f52", "overlaysWebView": false }
+  }
+}
