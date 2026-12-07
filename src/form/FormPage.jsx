@@ -70,9 +70,14 @@ export default function FormPage({ preset }) {
   useEffect(() => {
     let live = true;
     (async () => {
-      const res = !sb ? { error: { message: 'No connection settings' } }
-        : !HSE.formToken ? { error: { message: 'The form link is not set in config.js yet' } }
-        : await sb.rpc('get_public_form', { p_token: HSE.formToken }).catch(e => ({ error: e }));
+      let res;
+      if (!sb) res = { error: { message: 'No connection settings' } };
+      else if (!HSE.formToken) res = { error: { message: 'The form link is not set in config.js yet' } };
+      else {
+        // supabase.rpc() returns a thenable builder without .catch(), so use try/await.
+        try { res = await sb.rpc('get_public_form', { p_token: HSE.formToken }); }
+        catch (e) { res = { error: e }; }
+      }
       if (!live) return;
       if (res.error || !res.data || res.data.require_login) { setLoadError(res.error?.message || ''); return; }
       setForm(res.data);
