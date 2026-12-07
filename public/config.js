@@ -5,7 +5,7 @@ window.HSE = {
   supabaseUrl: 'https://hxclqfcgrosljqihrhbz.supabase.co',
   supabaseKey: 'sb_publishable_S4SE2XGKkJwc5aNWHutWZw_3_bwGoZU',
   formToken: '5EKCCwQJlD4vI04w8IOnn2MB',  // public.form_links: "Rafiq QR poster (all sites)"
-  formUrl: 'https://amran-hse-observation.vercel.app/',  // public address the QR poster points to: update once Refiq has its own address
+  formUrl: 'https://kq03724-ship-it.github.io/Observtion-Amran/',  // public web address of Refiq (GitHub Pages); the QR poster points here
   // Sites shown in the form and dashboard, in this order. A database site is matched by name (case-insensitive, "contains").
   siteFilter: ['NIMR', 'RIMA', 'WORKSHOP', 'ROAD'],
   // demo: true,  // preview only: fake data, nothing is sent. Never enable on the live app.

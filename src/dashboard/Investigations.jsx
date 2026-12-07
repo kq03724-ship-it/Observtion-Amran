@@ -62,7 +62,7 @@ export default function Investigations({ t, word, lang, ready, sites, reports, i
             </ul>
           ) : (
             <>
-              <img className="illus" src="/illustrations/empty-observations.svg" alt="" width="220" height="165" />
+              <img className="illus" src="./illustrations/empty-observations.svg" alt="" width="220" height="165" />
               <p className="empty">{t('invNone')}</p>
             </>
           )}

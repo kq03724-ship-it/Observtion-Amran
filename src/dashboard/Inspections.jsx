@@ -72,7 +72,7 @@ export default function Inspections({ t, lang, ready, sites, templates, inspecti
             </ul>
           ) : (
             <>
-              <img className="illus" src="/illustrations/empty-observations.svg" alt="" width="220" height="165" />
+              <img className="illus" src="./illustrations/empty-observations.svg" alt="" width="220" height="165" />
               <p className="empty">{templates.length ? t('insNone') : t('insTplNone')}</p>
               {!templates.length && <p className="center"><button type="button" className="btn primary sm" onClick={() => { setTab('lists'); setEditing({}); }}>+ {t('insTplNew')}</button></p>}
             </>

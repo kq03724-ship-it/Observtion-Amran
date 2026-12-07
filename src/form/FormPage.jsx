@@ -238,12 +238,12 @@ export default function FormPage({ preset }) {
 
   function card() {
     if (loadError !== null) return (
-      <div className="done-box"><img className="illus" src="/illustrations/offline.svg" alt="" width="220" height="165" /><h1>{u.unavailable}</h1><p className="muted">{u.contact}{loadError ? <><br /><small dir="ltr">{loadError}</small></> : null}</p></div>
+      <div className="done-box"><img className="illus" src="./illustrations/offline.svg" alt="" width="220" height="165" /><h1>{u.unavailable}</h1><p className="muted">{u.contact}{loadError ? <><br /><small dir="ltr">{loadError}</small></> : null}</p></div>
     );
     if (!form) return <div className="done-box"><span className="spinner" aria-hidden="true" /><p className="muted">{u.loading}</p></div>;
     if (sentRef) return (
       <div className="done-box">
-        <img className="illus" src="/illustrations/submit-success.svg" alt="" width="240" height="180" />
+        <img className="illus" src="./illustrations/submit-success.svg" alt="" width="240" height="180" />
         <div className="kicker">{u.report} <span dir="ltr">{sentRef}</span></div>
         <BlurText as="h1" key={'t' + lang} text={u.thanks} />
         <p className="muted">{u.reviewed}</p>

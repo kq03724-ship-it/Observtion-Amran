@@ -83,7 +83,7 @@ export default function Overview({ s, reports, files, t, word, lang, onOpen, got
         <div className="list">
           {reports.slice(0, 6).map(r => <ReportRow key={r.id} r={r} t={t} word={word} lang={lang} onOpen={onOpen} files={files[r.id]?.length || 0} />)}
         </div>
-        {!reports.length && <img className="illus" src="/illustrations/empty-observations.svg" alt="" width="220" height="165" />}
+        {!reports.length && <img className="illus" src="./illustrations/empty-observations.svg" alt="" width="220" height="165" />}
         {!reports.length && <p className="empty">{t('empty')}</p>}
       </Reveal>
     </>

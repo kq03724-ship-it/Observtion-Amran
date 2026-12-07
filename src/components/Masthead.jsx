@@ -15,7 +15,7 @@ export default function Masthead({ lang, children, title, big }) {
       <LightRays color="#7fb0ff" speed={0.3} spread={0.8} length={1.1} intensity={0.45} origin={lang === 'ar' ? 0.15 : 0.85} />
       <div className="mast-inner">
         <a className="mast-brand" href="#/" aria-label={lang === 'ar' ? 'رفيق، الرئيسية' : 'Refiq home'}>
-          <img src="/brand/refiq-icon-160.png" width="56" height="56" alt="" />
+          <img src="./brand/refiq-icon-160.png" width="56" height="56" alt="" />
           <span className="mast-name"><b><span lang="en">REFIQ</span><i aria-hidden="true" /><span lang="ar">رفيق</span></b><small lang="en">HSE Management System</small></span>
         </a>
         <div className="mast-line"><b>{t.system}</b><small lang="en">{t.motto}</small></div>
@@ -36,7 +36,7 @@ export function Footband({ lang }) {
     <footer className="footband">
       <b lang="en">REFIQ – Your Trusted Partner in HSE Excellence</b>
       <ul>{FOOT[lang].map(x => <li key={x}>{x}</li>)}</ul>
-      <span className="footband-logo"><img src="/logo-amran.webp" width="96" height="36" alt="AMRAN Establishment L.L.C · Since 1978" /></span>
+      <span className="footband-logo"><img src="./logo-amran.webp" width="96" height="36" alt="AMRAN Establishment L.L.C · Since 1978" /></span>
     </footer>
   );
 }

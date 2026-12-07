@@ -75,7 +75,7 @@ export default function ReportPanel({ r, files, t, word, lang, onClose, onStatus
           <div className="panel-sec">
             <h3>{t('nav').investigations}</h3>
             {invs.map(i => <p key={i.id} className="inv-mini"><b dir="ltr">{i.ref}</b> <span dir="auto">{i.title}</span> <span className={`badge ${i.status === 'Open' ? 'medium' : 'low'}`}>{word('invStates', i.status)}</span></p>)}
-            <button type="button" className="btn ghost add-ca" onClick={onInvestigate}>+ {t('invStart')}</button>
+            <button type="button" className="btn ghost add-ca inv-start" onClick={onInvestigate}>+ {t('invStart')}</button>
           </div>
         )}
         {ready && <ActionsBox acts={acts} t={t} word={word} lang={lang} onAdd={onAddAction} onStatus={onActionStatus} />}

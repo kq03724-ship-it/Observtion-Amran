@@ -183,7 +183,7 @@ export default function Dashboard({ page }) {
   return (
     <div className="dash">
       <nav className="rail" aria-label={t('heading')}>
-        <a className="rail-brand" href="#/" aria-label={t('home')}><img src="/brand/refiq-icon-160.png" alt="" width="44" height="44" /></a>
+        <a className="rail-brand" href="#/" aria-label={t('home')}><img src="./brand/refiq-icon-160.png" alt="" width="44" height="44" /></a>
         {PAGES.map(p => (
           <a key={p.id} href={`#/dashboard/${p.id}`} className={`rail-link${p.id === current ? ' on' : ''}`} aria-current={p.id === current ? 'page' : undefined}>
             <Icon name={p.icon} /><span>{t('nav')[p.id]}</span>
@@ -195,7 +195,7 @@ export default function Dashboard({ page }) {
         <Masthead lang={lang} title={t('nav')[current]}>
           <span className="who-name" dir="auto">{who}</span>
           <button type="button" className="chip icon-only" onClick={load} aria-busy={busy} aria-label={t('refresh')} title={t('refresh')}><Icon name="refresh" className={busy ? 'spin' : ''} /></button>
-          <a className="chip icon-only" href="/poster.html" target="_blank" rel="noreferrer" aria-label={t('poster')} title={t('poster')}><Icon name="qr" /></a>
+          <a className="chip icon-only" href="./poster.html" target="_blank" rel="noreferrer" aria-label={t('poster')} title={t('poster')}><Icon name="qr" /></a>
           <LangButton lang={lang} onToggle={toggleLang} />
           <button type="button" className="chip" onClick={() => sb.auth.signOut().then(load)}><Icon name="out" />{t('signOut')}</button>
         </Masthead>

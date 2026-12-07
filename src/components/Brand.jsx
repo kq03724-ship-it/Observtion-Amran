@@ -4,12 +4,12 @@ import Icon from './Icon.jsx';
 export function Brand({ lang, tag }) {
   return (
     <div className="brand">
-      <img className="app-icon" src="/brand/refiq-icon-160.png" width="52" height="52" alt="" />
+      <img className="app-icon" src="./brand/refiq-icon-160.png" width="52" height="52" alt="" />
       <span className="brand-name">
         <b>{lang === 'ar' ? 'رفيق' : 'Refiq'}</b>
         <small>{tag}</small>
       </span>
-      <span className="logo-plate"><img src="/logo-amran.webp" width="118" height="44" alt="AMRAN Establishment L.L.C · Since 1978" /></span>
+      <span className="logo-plate"><img src="./logo-amran.webp" width="118" height="44" alt="AMRAN Establishment L.L.C · Since 1978" /></span>
     </div>
   );
 }

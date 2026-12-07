@@ -33,8 +33,9 @@ jobs:
           PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ ${#PW} -lt 12 ]; then
-            echo "::error::Add the ANDROID_KEYSTORE_PASSWORD secret (12+ characters) in Settings > Secrets and variables > Actions."
-            exit 1
+            echo "::warning::Skipped: add the ANDROID_KEYSTORE_PASSWORD secret (12+ characters) in Settings > Secrets and variables > Actions to publish the app."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+            exit 0
           fi
           KS=android/signing/refiq-release.jks
           if [ ! -f "$KS" ]; then
@@ -51,21 +52,28 @@ jobs:
           echo "RELEASE_KEYSTORE=$GITHUB_WORKSPACE/$KS" >> "$GITHUB_ENV"
           echo "RELEASE_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+        if: env.SKIP != '1'
       - run: npm run build
+        if: env.SKIP != '1'
       - run: npx cap sync android
+        if: env.SKIP != '1'
       - name: Build signed release APK
+        if: env.SKIP != '1'
         working-directory: android
         run: ./gradlew assembleRelease bundleRelease --no-daemon
       - name: Prepare files
+        if: env.SKIP != '1'
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk refiq.apk
           cp refiq.apk "refiq-$VERSION_NAME.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "refiq-$VERSION_NAME.aab"
       - name: Publish release
+        if: env.SKIP != '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}

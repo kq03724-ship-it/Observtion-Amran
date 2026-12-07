@@ -56,7 +56,7 @@ export default function Reports({ reports, files, f, setF, t, word, lang, onOpen
       <div className="list">
         {rows.map(r => <ReportRow key={r.id} r={r} t={t} word={word} lang={lang} onOpen={onOpen} files={files[r.id]?.length || 0} />)}
       </div>
-      {rows.length === 0 && <img className="illus" src="/illustrations/empty-observations.svg" alt="" width="220" height="165" />}
+      {rows.length === 0 && <img className="illus" src="./illustrations/empty-observations.svg" alt="" width="220" height="165" />}
       {rows.length === 0 && <p className="empty">{reports.length ? t('noMatch') : t('empty')}</p>}
     </Reveal>
   );

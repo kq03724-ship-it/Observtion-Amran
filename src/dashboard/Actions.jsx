@@ -57,7 +57,7 @@ export default function Actions({ actions, reports, t, word, lang, onOpen, onSta
           </div>
         ) : (
           <>
-            <img className="illus" src="/illustrations/empty-observations.svg" alt="" width="220" height="165" />
+            <img className="illus" src="./illustrations/empty-observations.svg" alt="" width="220" height="165" />
             <p className="empty">{t('caNone')}</p>
           </>
         )}
