@@ -24,7 +24,7 @@ android {
         }
     }
     // Permanent release key. It is never stored in the repo: CI writes it from the
-    // ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD secrets. Every update must use the same key.
+    // password-protected android/signing key and the ANDROID_KEYSTORE_PASSWORD secret. Every update must use the same key.
     signingConfigs {
         release {
             def ks = System.getenv("RELEASE_KEYSTORE")

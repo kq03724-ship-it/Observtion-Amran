@@ -3,11 +3,11 @@ name: Publish Android app (public download)
 # Builds a signed Refiq APK and publishes it as a GitHub release.
 # Permanent public link (always the newest version):
 #   https://github.com/kq03724-ship-it/Observtion-Amran/releases/latest/download/refiq.apk
-# Needs two repository secrets: ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD.
+# Needs one repository secret: ANDROID_KEYSTORE_PASSWORD (12+ characters, keep a copy safe).
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
 
 permissions:
   contents: write
@@ -21,26 +21,39 @@ jobs:
       VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check signing secrets
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      # The permanent signing key lives in the repo, locked by a password that only exists
+      # in the ANDROID_KEYSTORE_PASSWORD secret. The first run creates it; later runs reuse it,
+      # so every update installs over the previous version.
+      - name: Signing key
         env:
-          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KS" ] || [ -z "$PW" ]; then
-            echo "::error::Add the ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD secrets first (Settings > Secrets and variables > Actions)."
+          if [ ${#PW} -lt 12 ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_PASSWORD secret (12+ characters) in Settings > Secrets and variables > Actions."
             exit 1
           fi
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/refiq-release.jks"
-          echo "RELEASE_KEYSTORE=$RUNNER_TEMP/refiq-release.jks" >> "$GITHUB_ENV"
+          KS=android/signing/refiq-release.jks
+          if [ ! -f "$KS" ]; then
+            mkdir -p android/signing
+            keytool -genkeypair -keystore "$KS" -alias refiq -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$PW" -keypass "$PW" -dname "CN=Refiq, O=AMRAN Establishment, C=OM"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f "$KS"
+            git commit -m "Add Refiq release signing key (password-protected)"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+          keytool -list -keystore "$KS" -storepass "$PW" >/dev/null || { echo "::error::The password does not open the signing key."; exit 1; }
+          echo "RELEASE_KEYSTORE=$GITHUB_WORKSPACE/$KS" >> "$GITHUB_ENV"
           echo "RELEASE_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
@@ -54,7 +67,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          tag_name: v1.0.${{ github.run_number }}
           name: رفيق Refiq ${{ env.VERSION_NAME }}
           target_commitish: ${{ github.sha }}
           make_latest: true
