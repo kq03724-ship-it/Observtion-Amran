@@ -55,7 +55,8 @@ a { color: inherit; }
 .page-rays { position: fixed; inset: 0 0 auto 0; height: min(75vh, 700px); z-index: 0; pointer-events: none; }
 .page-rays .light-rays { position: absolute; inset: 0; height: 100%; }
 .star-border.big-wrap { box-shadow: 0 0 0 6px rgba(29, 79, 184, .18); border-radius: 18px; }
-.demo-badge { position: fixed; z-index: 60; top: 8px; left: 50%; transform: translateX(-50%); pointer-events: none; background: var(--amber); color: var(--amber-ink); font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 6px 10px; border-radius: 999px; }
+.demo-badge { position: fixed; z-index: 60; bottom: 12px; inset-inline-start: 12px; pointer-events: none; background: var(--amber); color: var(--amber-ink); font: 700 11px/1 var(--font); letter-spacing: .1em; padding: 6px 10px; border-radius: 999px; }
+@media (max-width: 720px) { .demo-badge { bottom: auto; top: 8px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; }
