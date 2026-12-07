@@ -5,7 +5,7 @@ AMRAN Establishment L.L.C — HSE observation card app.
 - **Staff**: open the app (or scan the QR poster), fill the 7-field observation card, get a reference number.
 - **HSE supervisors**: log in (email + password) to the dashboard: overview, analytics and reports, change a report's status, open evidence, export to Excel.
 
-Separate project: its own repository, its own Supabase project (`amran-hse-observation`). It shares nothing with AMRAN Document Control.
+Separate project: its own repository, its own Supabase project (`REFIQ`, ref hxclqfcgrosljqihrhbz). It shares nothing with AMRAN Document Control.
 
 ## Stack
 React 19 + Vite · GSAP + ScrollTrigger · Lenis (driven by the GSAP ticker) · React Bits effects (Blur Text, Light Rays, Star Border, Count Up) in `src/components` · Supabase · Capacitor 9 for the Android and iPhone apps · Tajawal typeface (bundled, works offline).

@@ -6,9 +6,9 @@ import { useLang } from '../lib/lang';
 import { go } from '../lib/route';
 import { gsap, reducedMotion, scrollTop, ScrollTrigger } from '../lib/motion';
 import Icon from '../components/Icon.jsx';
-import { Brand, LangButton } from '../components/Brand.jsx';
-import LightRays from '../components/LightRays.jsx';
-import BlurText from '../components/BlurText.jsx';
+import { LangButton } from '../components/Brand.jsx';
+import Masthead, { Footband } from '../components/Masthead.jsx';
+import Actions from './Actions.jsx';
 import Login from './Login.jsx';
 import Overview from './Overview.jsx';
 import AnalyticsPage from './AnalyticsPage.jsx';
@@ -20,9 +20,10 @@ import './dashboard.css';
 const sb = makeClient();
 const TITLES = { ar: T.ar.title, en: T.en.title };
 const PAGES = [
-  { id: 'overview', icon: 'shield' },
-  { id: 'analytics', icon: 'chart' },
+  { id: 'overview', icon: 'home' },
   { id: 'reports', icon: 'doc' },
+  { id: 'actions', icon: 'check' },
+  { id: 'analytics', icon: 'chart' },
 ];
 
 export default function Dashboard({ page }) {
@@ -40,6 +41,9 @@ export default function Dashboard({ page }) {
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState(NO_FILTER);
   const [open, setOpen] = useState(null);
+  const [actions, setActions] = useState([]);     // corrective actions (phase 1 table)
+  const [log, setLog] = useState([]);             // status history (phase 1 table)
+  const [ready, setReady] = useState(true);       // false until the phase 1 migration has been run
   const body = useRef(null);
 
   const load = useCallback(async () => {
@@ -48,13 +52,18 @@ export default function Dashboard({ page }) {
     setSession(session);
     if (!session) return;
     setBusy(true); setLoadErr('');
-    const [obs, att, me] = await Promise.all([
+    const [obs, att, me, ca, lg] = await Promise.all([
       sb.from('observations')
-        .select('id, ref, type, location, description, reporter_name, status, created_at, site:sites(name), submission:employee_form_submissions!observations_submission_id_fkey(payload)')
+        .select('id, ref, type, location, description, reporter_name, status, created_at, severity, likelihood, risk_score, risk_level, site:sites(name), submission:employee_form_submissions!observations_submission_id_fkey(payload)')
         .order('created_at', { ascending: false }),
       sb.from('attachments').select('entity_id, path, file_name').eq('entity_type', 'observation'),
       sb.from('profiles').select('role, active, full_name').eq('id', session.user.id).maybeSingle(),
+      sb.from('corrective_actions').select('id, observation_id, title, owner_name, owner_email, due_date, status, note, completed_at, created_at').order('due_date'),
+      sb.from('observation_events').select('observation_id, to_status, created_at').eq('kind', 'status').order('created_at'),
     ]);
+    setReady(!ca.error);
+    setActions(ca.data || []);
+    setLog((lg.data || []).map(e => ({ observation_id: e.observation_id, status: e.to_status, changed_at: e.created_at })));
     setBusy(false);
     if (obs.error) { setLoadErr(obs.error.message); return; }
     const byReport = {};
@@ -78,7 +87,7 @@ export default function Dashboard({ page }) {
   }, [current, session]);
   useEffect(() => { const id = setTimeout(() => ScrollTrigger.refresh(), 150); return () => clearTimeout(id); }, [reports.length, lang]);
 
-  const s = useMemo(() => summarize(reports, lang), [reports, lang]);
+  const s = useMemo(() => summarize(reports, lang, 6, actions), [reports, lang, actions]);
 
   const goto = (id, filter) => {
     if (filter) setF({ ...NO_FILTER, ...filter });
@@ -99,13 +108,30 @@ export default function Dashboard({ page }) {
     if (error) return error.message;
     setReports(list => list.map(x => (x.id === r.id ? { ...x, status } : x)));
     setOpen(o => (o && o.id === r.id ? { ...o, status } : o));
+    setLog(l => [...l, { observation_id: r.id, status, changed_at: new Date().toISOString() }]);
+    return '';
+  }
+
+  // Corrective actions go through the database's own functions (only active admins and supervisors may call them).
+  async function addAction(r, a) {
+    const { error } = await sb.rpc('add_corrective_action', { p_observation: r.id, p_title: a.title, p_owner_name: a.owner_name, p_owner_email: a.owner_email || '', p_due: a.due_date });
+    if (error) return error.message;
+    await load();  // the report may also move to "Action Assigned"
+    setOpen(o => (o && o.id === r.id && ['New', 'Under Review'].includes(o.status) ? { ...o, status: 'Action Assigned' } : o));
+    return '';
+  }
+  async function setActionStatus(id, status) {
+    const { error } = await sb.rpc('set_action_status', { p_id: id, p_status: status, p_note: '' });
+    if (error) return error.message;
+    setActions(list => list.map(a => (a.id === id ? { ...a, status, completed_at: status === 'Done' ? new Date().toISOString() : null } : a)));
     return '';
   }
 
   if (session === undefined) return <div className="boot" aria-busy="true" />;
   if (!session) return <Login sb={sb} t={t} lang={lang} toggleLang={toggleLang} onIn={load} />;
 
-  const common = { reports, files, t, word, lang, onOpen: setOpen, goto };
+  const byObs = actions.reduce((m, a) => ((m[a.observation_id] ||= []).push(a), m), {});
+  const common = { reports, files, t, word, lang, onOpen: setOpen, goto, actions, byObs, ready };
 
   return (
     <div className="dash">
@@ -119,23 +145,13 @@ export default function Dashboard({ page }) {
       </nav>
 
       <div className="dash-col">
-        <header className="dash-hero">
-          <LightRays color="#5b9cff" speed={0.35} spread={0.75} length={1.1} intensity={0.6} origin={lang === 'ar' ? 0.85 : 0.15} />
-          <div className="dash-wrap">
-            <div className="dash-top">
-              <Brand lang={lang} tag={t('tag')} />
-              <div className="who">
-                <span className="who-name" dir="auto">{who}</span>
-                <button type="button" className="chip icon-only" onClick={load} aria-busy={busy} aria-label={t('refresh')} title={t('refresh')}><Icon name="refresh" className={busy ? 'spin' : ''} /></button>
-                <a className="chip icon-only" href="/poster.html" target="_blank" rel="noreferrer" aria-label={t('poster')} title={t('poster')}><Icon name="qr" /></a>
-                <LangButton lang={lang} onToggle={toggleLang} />
-                <button type="button" className="chip" onClick={() => sb.auth.signOut().then(load)}><Icon name="out" />{t('signOut')}</button>
-              </div>
-            </div>
-            <BlurText as="h1" key={lang + current} text={t('nav')[current]} />
-            <p className="sub">{t('subtitle')}</p>
-          </div>
-        </header>
+        <Masthead lang={lang} title={t('nav')[current]}>
+          <span className="who-name" dir="auto">{who}</span>
+          <button type="button" className="chip icon-only" onClick={load} aria-busy={busy} aria-label={t('refresh')} title={t('refresh')}><Icon name="refresh" className={busy ? 'spin' : ''} /></button>
+          <a className="chip icon-only" href="/poster.html" target="_blank" rel="noreferrer" aria-label={t('poster')} title={t('poster')}><Icon name="qr" /></a>
+          <LangButton lang={lang} onToggle={toggleLang} />
+          <button type="button" className="chip" onClick={() => sb.auth.signOut().then(load)}><Icon name="out" />{t('signOut')}</button>
+        </Masthead>
 
         <main className="dash-wrap dash-main" ref={body}>
           {roleNote && <p className="note warn" role="status">{t('roleNote')}</p>}
@@ -143,11 +159,14 @@ export default function Dashboard({ page }) {
           {current === 'overview' && <Overview s={s} {...common} />}
           {current === 'analytics' && <AnalyticsPage {...common} />}
           {current === 'reports' && <Reports {...common} f={f} setF={setF} />}
+          {current === 'actions' && <Actions {...common} onStatus={setActionStatus} />}
         </main>
+        <Footband lang={lang} />
       </div>
 
-      {open && <ReportPanel r={open} files={files[open.id] || []} t={t} word={word} lang={lang}
-        onClose={() => setOpen(null)} onStatus={changeStatus} onFile={openFile} />}
+      {open && <ReportPanel r={open} files={files[open.id] || []} t={t} word={word} lang={lang} ready={ready}
+        acts={byObs[open.id] || []} log={log.filter(l => l.observation_id === open.id)}
+        onClose={() => setOpen(null)} onStatus={changeStatus} onFile={openFile} onAddAction={a => addAction(open, a)} onActionStatus={setActionStatus} />}
     </div>
   );
 }

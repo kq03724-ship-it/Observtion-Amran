@@ -1,26 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { STEPS, UI } from './steps.js';
-import { HSE, makeClient } from '../lib/supabase';
+import { HSE } from '../lib/supabase';
+import { pub } from '../lib/publicClient';
 import { pickSites } from '../lib/sites';
 import { useLang, today, fmtDate } from '../lib/lang';
 import { remember } from '../lib/history';
 import Icon from '../components/Icon.jsx';
-import { Brand, LangButton } from '../components/Brand.jsx';
-import LightRays from '../components/LightRays.jsx';
+import { LangButton } from '../components/Brand.jsx';
+import Masthead, { Footband, Panel } from '../components/Masthead.jsx';
 import BlurText from '../components/BlurText.jsx';
 import StarBorder from '../components/StarBorder.jsx';
-import Reveal from '../components/Reveal.jsx';
 import './form.css';
 
 const MAX = 10 * 1024 * 1024;  // the evidence bucket's limit
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf';
 const TITLES = { ar: UI.ar.title, en: UI.en.title };
-const sb = makeClient({ auth: { persistSession: false } });
+const sb = pub;
 const mb = n => (n < 1048576 ? Math.ceil(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
 // The home screen and the QR poster open the card with ?type=safe or ?type=unsafe already chosen.
 const TYPE = { safe: 'Safe Act', unsafe: 'Unsafe Act' };
 
-const blank = (form, preset = '') => ({ site_id: form?.site?.id || '', location: '', classification: preset, date: today(),
+const blank = (form, preset = '') => ({ site_id: form?.site?.id || '', location: '', department: '', classification: preset,
+  severity: preset === 'Safe Act' ? 'Low' : '', date: today(),
   findings: '', evidence: null, status: '', observer: '' });
 
 /** Big phone photos are scaled down so they fit the 10 MB limit and upload faster on mobile data. */
@@ -54,7 +55,8 @@ export default function FormPage({ preset }) {
   const n = STEPS.length;
 
   const sites = form ? pickSites(form.site ? [form.site] : form.sites || []) : [];
-  const set = (k, v) => setData(d => ({ ...d, [k]: v }));
+  // Choosing "Safe Act" pre-selects Low severity (it can still be changed).
+  const set = (k, v) => setData(d => ({ ...d, [k]: v, ...(k === 'classification' && v === 'Safe Act' && !d.severity ? { severity: 'Low' } : {}) }));
 
   function valid(i, d = data) {
     const k = STEPS[i].key, v = d[k];
@@ -126,7 +128,7 @@ export default function FormPage({ preset }) {
         p_payload: {
           obs_type: data.classification, site_id: data.site_id, location: data.location.trim(), finding_date: data.date,
           description: data.findings.trim(), resolution_state: data.status, reporter_name: data.observer.trim(),
-          ...(data.classification === 'Safe Act' ? { risk_level: 'Low' } : {}),
+          reported_severity: data.severity, ...(data.department.trim() ? { department: data.department.trim() } : {}),
         },
       });
       if (res.error) throw res.error;
@@ -152,7 +154,7 @@ export default function FormPage({ preset }) {
   function shown(s) {
     const v = data[s.key];
     if (s.key === 'location') {
-      const text = [siteName(data.site_id), v.trim()].filter(Boolean).join(' · ');
+      const text = [siteName(data.site_id), v.trim(), data.department.trim()].filter(Boolean).join('، ');
       return text ? <span className="v" dir="auto">{text}</span> : <span className="v empty">—</span>;
     }
     if (!v) return <span className="v empty">—</span>;
@@ -179,6 +181,8 @@ export default function FormPage({ preset }) {
         )}
         <input type="text" id="f" aria-labelledby={qid} dir="auto" maxLength={s.max} placeholder={s.ph[lang]} autoComplete="off"
           value={data.location} onChange={e => set('location', e.target.value)} onKeyDown={enter} />
+        <input type="text" className="sub-input" dir="auto" maxLength={80} placeholder={s.dept[lang]} aria-label={s.dept[lang]} autoComplete="off"
+          value={data.department} onChange={e => set('department', e.target.value)} onKeyDown={enter} />
       </>
     );
     if (s.type === 'text') return (
@@ -282,22 +286,20 @@ export default function FormPage({ preset }) {
 
   return (
     <div className="form-page">
-      <div className="page-rays"><LightRays color="#1f56b8" speed={0.4} spread={0.75} length={1.1} intensity={0.8} origin={lang === 'ar' ? 0.18 : 0.82} /></div>
+      <Masthead lang={lang}>
+        <LangButton lang={lang} onToggle={toggleLang} />
+        <a className="chip" href="#/"><Icon name="home" />{u.home}</a>
+      </Masthead>
       <div className="wrap">
-        <Reveal as="header" className="top" y={-12}>
-          <a className="home-link" href="#/" aria-label={u.home}><Brand lang={lang} tag={u.tag} /></a>
-          <LangButton lang={lang} onToggle={toggleLang} />
-        </Reveal>
-
-        <Reveal className="progress" y={8} aria-hidden="true">
+        <div className="progress" aria-hidden="true">
           <span>{sentRef ? u.sent : done ? u.complete : `${u.step} ${step + 1} ${u.of} ${n}`}</span>
           <span className="dashes">{STEPS.map((_, i) => <i key={i} className={done || i < step ? 'done' : i === step ? 'cur' : ''} />)}</span>
-        </Reveal>
-
+        </div>
         <main className="grid">
-          <Reveal as="section" className="card" id="card" aria-live="polite">{card()}</Reveal>
-          <Reveal as="aside" className="sum" aria-label={u.summary} delay={0.1}>
-            <h2>{u.summary}</h2>
+          <Panel className="card-panel" icon={<Icon name="doc" />} title={u.card}>
+            <div className="card" id="card" aria-live="polite">{card()}</div>
+          </Panel>
+          <Panel as="aside" className="sum" icon={<Icon name="flag" />} title={u.summary} aria-label={u.summary}>
             <ol>
               {STEPS.map((s, i) => {
                 const open = form && !sentRef && i <= reach;
@@ -312,14 +314,11 @@ export default function FormPage({ preset }) {
                 );
               })}
             </ol>
-          </Reveal>
+          </Panel>
         </main>
-
-        <Reveal as="footer" className="foot" y={12}>
-          <p>{u.foot}</p>
-          <a className="staff" href="#/dashboard">{u.staff}</a>
-        </Reveal>
+        <p className="foot">{u.foot}</p>
       </div>
+      <Footband lang={lang} />
     </div>
   );
 }

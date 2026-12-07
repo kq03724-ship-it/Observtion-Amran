@@ -1,10 +1,11 @@
-// The 7 fields of the HSE observation card, in the original order and with the original wording.
+// The fields of the HSE observation card, in the original order and with the original wording.
 // Option values are the database's own (English) words, so reports keep their meaning in every language.
 export const STEPS = [
   { key: 'location', icon: 'pin', type: 'location', max: 200,
     label: { en: 'Location', ar: 'الموقع' },
     q: { en: 'Where did you make the observation?', ar: 'أين لاحظت ذلك؟' },
     ph: { en: 'Exact location, e.g. Warehouse B, Loading Bay 2', ar: 'الموقع بدقة، مثال: المستودع B، رصيف التحميل 2' },
+    dept: { en: 'Department (optional), e.g. Maintenance', ar: 'القسم (اختياري)، مثال: الصيانة' },
     hint: { en: 'Choose the site, then be as specific as possible so the safety team can find the issue.', ar: 'اختر الموقع ثم كن دقيقاً قدر الإمكان ليتمكن فريق السلامة من إيجاد المشكلة ومعالجتها.' } },
   { key: 'classification', icon: 'warn', type: 'choice',
     label: { en: 'Classification', ar: 'التصنيف' },
@@ -16,6 +17,14 @@ export const STEPS = [
     hints: {
       'Unsafe Act': { en: 'An unsafe act is a condition or behavior that may lead to harm.', ar: 'السلوك غير الآمن هو حالة أو تصرّف قد يؤدي إلى ضرر.' },
       'Safe Act': { en: 'A safe act is a positive behavior that should be encouraged.', ar: 'السلوك الآمن هو تصرّف إيجابي ينبغي تشجيعه.' } } },
+  { key: 'severity', icon: 'warn', type: 'choice',
+    label: { en: 'Severity', ar: 'مستوى الخطورة' },
+    q: { en: 'How serious is it?', ar: 'ما مستوى الخطورة؟' },
+    options: [
+      { value: 'Low', cls: 'low', icon: 'shield', en: 'Low', ar: 'منخفضة' },
+      { value: 'Medium', cls: 'medium', icon: 'warn', en: 'Medium', ar: 'متوسطة' },
+      { value: 'High', cls: 'high', icon: 'warn', en: 'High', ar: 'عالية' }],
+    hint: { en: 'High: could cause serious injury or damage now. Medium: needs fixing soon. Low: minor, or a safe act.', ar: 'عالية: قد تسبب إصابة أو ضرراً جسيماً الآن. متوسطة: تحتاج معالجة قريبة. منخفضة: بسيطة أو سلوك آمن.' } },
   { key: 'date', icon: 'cal', type: 'date',
     label: { en: 'Date of finding', ar: 'تاريخ الملاحظة' },
     q: { en: 'Date of finding?', ar: 'متى لاحظت ذلك؟' },
@@ -46,9 +55,9 @@ export const STEPS = [
 
 export const UI = {
   ar: {
-    title: 'رفيق · بطاقة ملاحظة السلامة', tag: 'بطاقة ملاحظة السلامة', step: 'الخطوة', of: 'من',
+    title: 'رفيق · تسجيل البلاغات', tag: 'بطاقة ملاحظة السلامة', card: 'تسجيل البلاغات', step: 'الخطوة', of: 'من',
     sent: 'تم الإرسال', complete: 'مكتمل', summary: 'ملخص البلاغ', back: 'رجوع', next: 'التالي', skip: 'تخطي', review: 'مراجعة',
-    readyAll: 'اكتملت الحقول السبعة', ready: 'البلاغ جاهز للإرسال', check: 'راجع بياناتك ثم اضغط «إرسال».',
+    readyAll: 'اكتملت كل الحقول', ready: 'البلاغ جاهز للإرسال', check: 'راجع بياناتك ثم اضغط «إرسال».',
     submit: 'إرسال', sending: 'جارٍ الإرسال…', thanks: 'شكراً لك! تم تسجيل ملاحظتك.', reviewed: 'سيقوم فريق السلامة بمراجعتها.',
     report: 'رقم البلاغ', stay: 'حافظ على سلامتك', again: 'ملاحظة جديدة', loading: 'جارٍ التحميل…',
     unavailable: 'النموذج غير متاح حالياً', contact: 'تواصل مع فريق السلامة.', notSent: 'لم يُرسَل البلاغ، تحقق من الاتصال وحاول مجدداً.',
@@ -56,9 +65,9 @@ export const UI = {
     tooBig: 'الملف أكبر من 10 ميغابايت', site: 'الموقع', foot: 'كل ملاحظة تصنع بيئة عمل أكثر أماناً', staff: 'دخول فريق السلامة', home: 'الرئيسية',
   },
   en: {
-    title: 'Refiq · HSE Observation Card', tag: 'HSE Observation Card', step: 'Step', of: 'of',
+    title: 'Refiq · Report an observation', tag: 'HSE Observation Card', card: 'Report an observation', step: 'Step', of: 'of',
     sent: 'Sent', complete: 'Complete', summary: 'Your report', back: 'Back', next: 'Next', skip: 'Skip', review: 'Review',
-    readyAll: 'All 7 fields completed', ready: 'Ready to submit', check: 'Check your report summary, then press Submit.',
+    readyAll: 'All fields completed', ready: 'Ready to submit', check: 'Check your report summary, then press Submit.',
     submit: 'Submit', sending: 'Submitting…', thanks: 'Thank you! Your observation is recorded.', reviewed: 'It will be reviewed by the HSE team.',
     report: 'Report', stay: 'Stay Safe', again: 'New observation', loading: 'Loading…',
     unavailable: 'This form is not available right now', contact: 'Please contact the HSE team.', notSent: 'Not sent. Check your connection and try again.',

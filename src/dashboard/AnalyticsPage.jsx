@@ -8,7 +8,7 @@ import Reveal from '../components/Reveal.jsx';
 const RANGES = [3, 6, 12];
 const STATE_COLOR = { New: '--amber', 'Under Review': '--purple', 'Action Assigned': '--purple', Closed: '--green', Rejected: '--gray' };
 
-export default function AnalyticsPage({ reports, t, word, lang, onOpen, goto }) {
+export default function AnalyticsPage({ reports, actions, t, word, lang, onOpen, goto }) {
   const [months, setMonths] = useState(6);
   const [site, setSite] = useState('');
   const sites = useMemo(() => [...new Set(reports.map(r => r.site?.name).filter(Boolean))].sort(), [reports]);
@@ -17,7 +17,8 @@ export default function AnalyticsPage({ reports, t, word, lang, onOpen, goto }) 
     const start = from.toISOString().slice(0, 7);
     return reports.filter(r => r.created_at.slice(0, 7) >= start && (!site || r.site?.name === site));
   }, [reports, months, site]);
-  const s = useMemo(() => summarize(scoped, lang, months), [scoped, lang, months]);
+  const scopedIds = useMemo(() => new Set(scoped.map(r => r.id)), [scoped]);
+  const s = useMemo(() => summarize(scoped, lang, months, actions.filter(a => scopedIds.has(a.observation_id))), [scoped, lang, months, actions, scopedIds]);
   const series = [{ key: 'unsafe', color: '--red', label: t('unsafe') }, { key: 'safe', color: '--blue-500', label: t('safe') }, { key: 'other', color: '--gray', label: t('other') }];
   const buckets = t('buckets');
 
@@ -50,6 +51,14 @@ export default function AnalyticsPage({ reports, t, word, lang, onOpen, goto }) 
         </Card>
         <Card t={t} title={t('byStatus')} table={{ head: [t('status'), t('stats')[0]], rows: s.states.map(([k, c]) => [word('states', k), c]) }}>
           <Bars items={s.states.map(([k, c]) => ({ name: word('states', k), value: c, color: STATE_COLOR[k] || '--gray' }))} />
+        </Card>
+        <Card t={t} title={t('bySeverity')} table={{ head: [t('severity'), t('stats')[0]], rows: s.sev.map(([k, c]) => [word('sev', k), c]) }}>
+          <Bars items={s.sev.map(([k, c]) => ({ name: word('sev', k), value: c, color: { High: '--red', Medium: '--amber', Low: '--green' }[k] }))} />
+        </Card>
+        <Card t={t} title={t('caByStatus')} table={{ head: [t('caStatus'), t('stats')[0]], rows: [[t('caOpen'), s.ca.open + s.ca.progress], [t('caLate'), s.ca.late], [t('caDone'), s.ca.done], [t('onTime'), s.ca.onTime + '%']] }}>
+          <Bars items={[{ name: word('caStates', 'Open'), value: s.ca.open, color: '--amber' }, { name: word('caStates', 'In Progress'), value: s.ca.progress, color: '--purple' },
+            { name: t('caLate'), value: s.ca.late, color: '--red' }, { name: word('caStates', 'Done'), value: s.ca.done, color: '--green' }]} />
+          <p className="muted small">{t('onTime')}: {s.ca.onTime}%</p>
         </Card>
         <Card t={t} title={t('byDay')} table={{ head: ['', ...series.map(x => x.label)], rows: s.days.map(d => [d.label, d.unsafe, d.safe, d.other]) }}>
           <Columns data={s.days} series={series} label={t('byDay')} height={180} />
