@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env*
+android/app/build/
+android/.gradle/
+ios/App/build/
+
+# Signing keys never go in the repo
+*.jks
+*.keystore

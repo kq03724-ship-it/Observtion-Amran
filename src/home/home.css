@@ -1,0 +1,51 @@
+.home { min-height: 100vh; display: flex; flex-direction: column; }
+.home-grid { flex: 1; width: 100%; max-width: 1240px; margin: -18px auto 0; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 18px; align-items: start; position: relative; z-index: 2; }
+.home-side { display: grid; gap: 18px; }
+.lede { margin: 0 0 16px; color: var(--muted); font-size: 17px; }
+.quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.quick-card { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 14px; text-decoration: none; color: var(--ink); background: #f6f9fe;
+  border: 1px solid var(--line); border-inline-start: 5px solid var(--k); transition: transform .25s var(--ease), box-shadow .25s; }
+.quick-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(10,33,82,.12); }
+.quick-card.unsafe { --k: var(--red); } .quick-card.safe { --k: var(--blue); }
+.quick-ic { flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--k) 12%, #fff); }
+.quick-ic .ic { width: 28px; height: 28px; fill: var(--k); }
+.quick-card b { display: block; font-size: 19px; }
+.quick-card small { color: var(--muted); font-size: 14px; }
+.home-cta { margin-top: 16px; width: 100%; }
+.home-cta .btn { width: 100%; text-decoration: none; }
+.home-cta .ic { width: 22px; height: 22px; fill: currentColor; }
+
+.mine { list-style: none; margin: 0; padding: 0; display: grid; }
+.mine li { display: grid; grid-template-columns: 10px auto 1fr auto; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--line); }
+.mine li:first-child { border-top: 0; }
+.mine li > span:not(.dot) { color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue-500); }
+.dot.unsafe { background: var(--red); }
+.link-btn { border: 0; background: none; color: var(--blue); font-weight: 700; cursor: pointer; padding: 4px; }
+
+/* Tracking */
+.track-form { display: flex; gap: 8px; }
+.track-form .search { flex: 1; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: #fff; }
+.track-form .search .ic { width: 20px; height: 20px; fill: var(--muted); flex: none; }
+.track-form input { border: 0; outline: none; flex: 1; min-width: 0; padding: 11px 0; font-size: 16px; }
+.track-form .search:focus-within { outline: 3px solid var(--amber); outline-offset: 1px; }
+.track .err { margin-top: 8px; }
+.ref-pill { display: inline-block; background: var(--navy-800); color: #fff; font-weight: 700; padding: 4px 12px; border-radius: 8px; margin-bottom: 14px; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; }
+.timeline li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; font-size: 14px; }
+.timeline li::before { content: ""; position: absolute; top: 15px; inset-inline-start: 50%; width: 100%; height: 4px; background: var(--line); z-index: 0; }
+.timeline li:last-child::before { display: none; }
+.timeline li.done::before { background: var(--green); }
+.tl-dot { position: relative; z-index: 1; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 3px solid var(--line); }
+.timeline li.done .tl-dot { background: var(--green); border-color: var(--green); }
+.timeline li.rejected .tl-dot { background: var(--gray); border-color: var(--gray); }
+.tl-dot .ic { width: 18px; height: 18px; fill: #fff; }
+.timeline b { font-size: 14px; }
+.timeline time { color: var(--muted); font-size: 12px; min-height: 1.2em; }
+
+@media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .home-grid { padding: 0 12px; }
+  .quick { grid-template-columns: 1fr; }
+  .timeline b { font-size: 12px; }
+}

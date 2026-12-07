@@ -1,0 +1,3 @@
+.light-rays { position: absolute; inset: 0 0 auto 0; height: min(70vh, 640px); pointer-events: none; z-index: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, transparent 100%); }
+.light-rays canvas { display: block; width: 100%; height: 100%; }

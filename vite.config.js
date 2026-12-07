@@ -1,12 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { resolve } from 'node:path';
 
-// Two pages, same as the original site: the public form (index.html) and the HSE team dashboard (admin.html).
+// One page, two views: the staff form ("/") and the supervisor dashboard ("/#dashboard"), each loaded on demand.
 export default defineConfig({
-  base: './',
   plugins: [react()],
-  build: {
-    rollupOptions: { input: { main: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'admin.html') } },
-  },
+  base: './',  // relative paths: works at a domain root, under a sub-path (GitHub Pages) and inside the app
+  build: { target: 'es2020', chunkSizeWarningLimit: 900 },
 });

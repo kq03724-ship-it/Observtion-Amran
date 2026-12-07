@@ -1,0 +1,11 @@
+/* AMRAN colours, as used on the original observation site. */
+:root {
+  --navy-900: #08142f; --navy-800: #0d2152; --navy-700: #123072;
+  --page: #eef3fa; --ink: #0f1f45; --muted: #5b6b8c; --line: #dbe3f1; --soft: #f3f6fc;
+  --blue: #1d4fb8; --blue-500: #1f56b8; --amber: #f5b324; --amber-ink: #1b1300;
+  --green: #1fa463; --red: #e0392f; --purple: #7c5cd6; --gray: #64748b;
+  --radius-lg: 22px; --radius: 14px; --radius-sm: 10px;
+  --shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  --font: "Tajawal", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
