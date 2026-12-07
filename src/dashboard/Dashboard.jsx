@@ -14,6 +14,9 @@ import Overview from './Overview.jsx';
 import AnalyticsPage from './AnalyticsPage.jsx';
 import Reports, { NO_FILTER } from './Reports.jsx';
 import ReportPanel from './ReportPanel.jsx';
+import Inspections from './Inspections.jsx';
+import Investigations from './Investigations.jsx';
+import { riskLevel } from './RiskMatrix.jsx';
 import { summarize } from './stats.js';
 import './dashboard.css';
 
@@ -23,6 +26,8 @@ const PAGES = [
   { id: 'overview', icon: 'home' },
   { id: 'reports', icon: 'doc' },
   { id: 'actions', icon: 'check' },
+  { id: 'inspections', icon: 'shield' },
+  { id: 'investigations', icon: 'search' },
   { id: 'analytics', icon: 'chart' },
 ];
 
@@ -44,6 +49,12 @@ export default function Dashboard({ page }) {
   const [actions, setActions] = useState([]);     // corrective actions (phase 1 table)
   const [log, setLog] = useState([]);             // status history (phase 1 table)
   const [ready, setReady] = useState(true);       // false until the phase 1 migration has been run
+  const [sites, setSites] = useState([]);
+  const [tpls, setTpls] = useState([]);           // inspection checklists (phase 2)
+  const [insp, setInsp] = useState([]);
+  const [invs, setInvs] = useState([]);
+  const [ready2, setReady2] = useState(true);     // false until the phase 2 tables exist
+  const [invFor, setInvFor] = useState(null);     // report id to start an investigation from
   const body = useRef(null);
 
   const load = useCallback(async () => {
@@ -52,7 +63,7 @@ export default function Dashboard({ page }) {
     setSession(session);
     if (!session) return;
     setBusy(true); setLoadErr('');
-    const [obs, att, me, ca, lg] = await Promise.all([
+    const [obs, att, me, ca, lg, st, tp, ins, inv] = await Promise.all([
       sb.from('observations')
         .select('id, ref, type, location, description, reporter_name, status, created_at, severity, likelihood, risk_score, risk_level, site:sites(name), submission:employee_form_submissions!observations_submission_id_fkey(payload)')
         .order('created_at', { ascending: false }),
@@ -60,7 +71,16 @@ export default function Dashboard({ page }) {
       sb.from('profiles').select('role, active, full_name').eq('id', session.user.id).maybeSingle(),
       sb.from('corrective_actions').select('id, observation_id, title, owner_name, owner_email, due_date, status, note, completed_at, created_at').order('due_date'),
       sb.from('observation_events').select('observation_id, to_status, created_at').eq('kind', 'status').order('created_at'),
+      sb.from('sites').select('id, name, active').order('name'),
+      sb.from('inspection_templates').select('id, title, items, active, created_at').order('title'),
+      sb.from('inspections').select('id, ref, template_id, template_title, area, inspector_name, inspected_on, results, total, passed, failed, note, created_at, site:sites(name)').order('inspected_on', { ascending: false }),
+      sb.from('investigations').select('id, ref, observation_id, title, site_id, incident_date, description, team, whys, root_cause, cause_category, status, created_at, closed_at, site:sites(name)').order('created_at', { ascending: false }),
     ]);
+    setSites((st.data || []).filter(x => x.active !== false).map(x => ({ ...x, name: siteLabel(x.name) })));
+    setReady2(!tp.error && !ins.error && !inv.error);
+    setTpls(tp.data || []);
+    setInsp((ins.data || []).map(i => (i.site ? { ...i, site: { name: siteLabel(i.site.name) } } : i)));
+    setInvs((inv.data || []).map(i => (i.site ? { ...i, site: { name: siteLabel(i.site.name) } } : i)));
     setReady(!ca.error);
     setActions(ca.data || []);
     setLog((lg.data || []).map(e => ({ observation_id: e.observation_id, status: e.to_status, changed_at: e.created_at })));
@@ -127,11 +147,38 @@ export default function Dashboard({ page }) {
     return '';
   }
 
+  async function setRisk(r, severity, likelihood) {
+    const { error } = await sb.rpc('set_observation_risk', { p_id: r.id, p_severity: severity, p_likelihood: likelihood });
+    if (error) return error.message;
+    const patch = { severity, likelihood, risk_score: severity * likelihood, risk_level: riskLevel(severity, likelihood) };
+    setReports(list => list.map(x => (x.id === r.id ? { ...x, ...patch } : x)));
+    setOpen(o => (o && o.id === r.id ? { ...o, ...patch } : o));
+    return '';
+  }
+
+  // Phase 2: checklists, inspections and investigations, all written through the database's staff-only functions.
+  async function saveTemplate(v) {
+    const { error } = await sb.rpc('save_inspection_template', { p_id: v.id, p_title: v.title, p_items: v.items, p_active: v.active });
+    if (error) return error.message;
+    await load(); return '';
+  }
+  async function submitInspection(v) {
+    const { data, error } = await sb.rpc('submit_inspection', { p_template: v.template, p_site: v.site, p_area: v.area, p_inspector: v.inspector, p_date: v.date, p_results: v.results, p_note: v.note });
+    if (error) return { error: error.message };
+    await load(); return { ref: data };
+  }
+  async function saveInvestigation(v) {
+    const { error } = await sb.rpc('save_investigation', { p_id: v.id, p_observation: v.observation_id || null, p_title: v.title, p_site: v.site_id || null,
+      p_date: v.incident_date || null, p_description: v.description, p_team: v.team, p_whys: v.whys, p_root_cause: v.root_cause, p_category: v.cause_category || null, p_status: v.status });
+    if (error) return error.message;
+    await load(); return '';
+  }
+
   if (session === undefined) return <div className="boot" aria-busy="true" />;
   if (!session) return <Login sb={sb} t={t} lang={lang} toggleLang={toggleLang} onIn={load} />;
 
   const byObs = actions.reduce((m, a) => ((m[a.observation_id] ||= []).push(a), m), {});
-  const common = { reports, files, t, word, lang, onOpen: setOpen, goto, actions, byObs, ready };
+  const common = { reports, files, t, word, lang, onOpen: setOpen, goto, actions, byObs, ready, invs, insp };
 
   return (
     <div className="dash">
@@ -160,13 +207,19 @@ export default function Dashboard({ page }) {
           {current === 'analytics' && <AnalyticsPage {...common} />}
           {current === 'reports' && <Reports {...common} f={f} setF={setF} />}
           {current === 'actions' && <Actions {...common} onStatus={setActionStatus} />}
+          {current === 'inspections' && <Inspections t={t} lang={lang} ready={ready2} sites={sites} templates={tpls} inspections={insp} who={who}
+            onSaveTemplate={saveTemplate} onSubmit={submitInspection} />}
+          {current === 'investigations' && <Investigations t={t} word={word} lang={lang} ready={ready2} sites={sites} reports={reports} investigations={invs}
+            onSave={saveInvestigation} preset={invFor} clearPreset={() => setInvFor(null)} onOpen={setOpen} />}
         </main>
         <Footband lang={lang} />
       </div>
 
       {open && <ReportPanel r={open} files={files[open.id] || []} t={t} word={word} lang={lang} ready={ready}
         acts={byObs[open.id] || []} log={log.filter(l => l.observation_id === open.id)}
-        onClose={() => setOpen(null)} onStatus={changeStatus} onFile={openFile} onAddAction={a => addAction(open, a)} onActionStatus={setActionStatus} />}
+        onClose={() => setOpen(null)} onStatus={changeStatus} onFile={openFile} onAddAction={a => addAction(open, a)} onActionStatus={setActionStatus}
+        onRisk={(sv, lk) => setRisk(open, sv, lk)} invs={invs.filter(i => i.observation_id === open.id)} ready2={ready2}
+        onInvestigate={() => { setInvFor(open.id); setOpen(null); go('/dashboard/investigations'); }} />}
     </div>
   );
 }

@@ -6,9 +6,10 @@ import Icon from '../components/Icon.jsx';
 import { Timeline } from '../components/Track.jsx';
 import { CA_STATES } from './Actions.jsx';
 import { isLate, severity as sevOf } from './stats.js';
+import { RiskBox } from './RiskMatrix.jsx';
 
 /** Side panel with one report's full details, its evidence and the status change (with the required closing comment). */
-export default function ReportPanel({ r, files, t, word, lang, onClose, onStatus, onFile, acts, log, ready, onAddAction, onActionStatus }) {
+export default function ReportPanel({ r, files, t, word, lang, onClose, onStatus, onFile, acts, log, ready, onAddAction, onActionStatus, onRisk, invs = [], ready2, onInvestigate }) {
   const box = useRef(null);
   const [status, setStatus] = useState(r.status);
   const [comment, setComment] = useState('');
@@ -67,6 +68,14 @@ export default function ReportPanel({ r, files, t, word, lang, onClose, onStatus
                 <Icon name="clip" /><span dir="auto">{a.file_name}</span>
               </button>
             ))}
+          </div>
+        )}
+        <RiskBox key={r.id} r={r} t={t} word={word} onSave={onRisk} />
+        {ready2 && (
+          <div className="panel-sec">
+            <h3>{t('nav').investigations}</h3>
+            {invs.map(i => <p key={i.id} className="inv-mini"><b dir="ltr">{i.ref}</b> <span dir="auto">{i.title}</span> <span className={`badge ${i.status === 'Open' ? 'medium' : 'low'}`}>{word('invStates', i.status)}</span></p>)}
+            <button type="button" className="btn ghost add-ca" onClick={onInvestigate}>+ {t('invStart')}</button>
           </div>
         )}
         {ready && <ActionsBox acts={acts} t={t} word={word} lang={lang} onAdd={onAddAction} onStatus={onActionStatus} />}

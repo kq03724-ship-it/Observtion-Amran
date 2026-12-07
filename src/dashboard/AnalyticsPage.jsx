@@ -4,6 +4,7 @@ import { summarize, findingDay, ageDays } from './stats.js';
 import { DONE } from './i18n.js';
 import { fmtDate } from '../lib/lang';
 import Reveal from '../components/Reveal.jsx';
+import { RiskMatrix } from './RiskMatrix.jsx';
 
 const RANGES = [3, 6, 12];
 const STATE_COLOR = { New: '--amber', 'Under Review': '--purple', 'Action Assigned': '--purple', Closed: '--green', Rejected: '--gray' };
@@ -51,6 +52,9 @@ export default function AnalyticsPage({ reports, actions, t, word, lang, onOpen,
         </Card>
         <Card t={t} title={t('byStatus')} table={{ head: [t('status'), t('stats')[0]], rows: s.states.map(([k, c]) => [word('states', k), c]) }}>
           <Bars items={s.states.map(([k, c]) => ({ name: word('states', k), value: c, color: STATE_COLOR[k] || '--gray' }))} />
+        </Card>
+        <Card wide t={t} title={t('riskMatrix')}>
+          <RiskMatrix reports={scoped} t={t} />
         </Card>
         <Card t={t} title={t('bySeverity')} table={{ head: [t('severity'), t('stats')[0]], rows: s.sev.map(([k, c]) => [word('sev', k), c]) }}>
           <Bars items={s.sev.map(([k, c]) => ({ name: word('sev', k), value: c, color: { High: '--red', Medium: '--amber', Low: '--green' }[k] }))} />

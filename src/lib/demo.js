@@ -12,12 +12,31 @@ const db = {
     description: i % 2 ? 'Operator wore full PPE while handling pallets.' : 'Forklift driver moving pallets without a fastened seatbelt.',
     reporter_name: 'Demo reporter', status: STATUS[(i * 3) % STATUS.length], created_at: new Date(Date.now() - ((i * 17) % 170) * day).toISOString(),
     site: { name: SITES[(i * 7) % SITES.length] },
+    ...(i % 3 !== 2 ? { severity: (i % 5) + 1, likelihood: ((i * 3) % 5) + 1 } : {}),
     submission: { payload: { finding_date: new Date(Date.now() - ((i * 17) % 170 + 1) * day).toISOString().slice(0, 10), resolution_state: 'Open',
       reported_severity: TYPES[i % TYPES.length] === 'Safe Act' ? 'Low' : RISK[i % RISK.length], department: DEPTS[i % DEPTS.length] } },
   })),
   attachments: [], profiles: [{ id: 'demo', role: 'admin', active: true, full_name: 'Demo admin' }],
   corrective_actions: [], observation_events: [],
+  sites: SITES.map((n, i) => ({ id: 's' + i, name: n, active: true })),
+  inspection_templates: [
+    { id: 't1', title: 'Demo checklist · Housekeeping', active: true, items: ['Walkways clear', 'Materials stored safely', 'Spill kit available', 'Waste bins not overflowing'].map((x, k) => ({ id: 't1-' + k, text: x })) },
+    { id: 't2', title: 'Demo checklist · Vehicle pre-start', active: true, items: ['Seatbelt works', 'Lights and horn work', 'Tyres in good condition', 'Fire extinguisher present', 'No fluid leaks'].map((x, k) => ({ id: 't2-' + k, text: x })) },
+  ],
+  inspections: [], investigations: [],
 };
+db.observations.forEach(o => { if (o.severity) { o.risk_score = o.severity * o.likelihood; o.risk_level = o.risk_score >= 15 ? 'High' : o.risk_score >= 8 ? 'Medium' : 'Low'; } });
+for (let i = 0; i < 6; i++) {
+  const tpl = db.inspection_templates[i % 2];
+  const results = tpl.items.map((it, k) => ({ ...it, result: (i + k) % 4 === 0 ? 'fail' : (i + k) % 7 === 0 ? 'na' : 'ok', note: (i + k) % 4 === 0 ? 'Demo note' : '' }));
+  db.inspections.push({ id: 'i' + i, ref: `INS-DEMO-${i + 1}`, template_id: tpl.id, template_title: tpl.title, area: `Area ${i + 1}`, inspector_name: 'Demo inspector',
+    inspected_on: new Date(Date.now() - i * 9 * day).toISOString().slice(0, 10), results, total: results.filter(r => r.result !== 'na').length,
+    passed: results.filter(r => r.result === 'ok').length, failed: results.filter(r => r.result === 'fail').length, note: '', site: { name: SITES[i % 4] } });
+}
+['People', 'Procedure', 'Equipment'].forEach((c, i) => db.investigations.push({ id: 'v' + i, ref: `INV-DEMO-${i + 1}`, observation_id: String(i * 3 + 1),
+  title: `Demo investigation ${i + 1}`, site_id: 's' + i, site: { name: SITES[i] }, incident_date: new Date(Date.now() - (i + 2) * 6 * day).toISOString().slice(0, 10),
+  description: 'Demo description.', team: 'Demo team', whys: ['Demo why 1', 'Demo why 2'], root_cause: i ? 'Demo root cause' : '', cause_category: i ? c : null,
+  status: i ? 'Completed' : 'Open', created_at: new Date(Date.now() - i * day).toISOString() }));
 db.observations.forEach((o, i) => {
   db.observation_events.push({ observation_id: o.id, kind: 'status', to_status: 'New', created_at: o.created_at });
   if (o.status !== 'New') db.observation_events.push({ observation_id: o.id, kind: 'status', to_status: 'Under Review', created_at: new Date(Date.parse(o.created_at) + day).toISOString() });
@@ -69,6 +88,34 @@ export function demoClient() {
         return { data: 'x', error: null };
       }
       if (name === 'set_action_status') { const a = db.corrective_actions.find(x => x.id === args.p_id); a.status = args.p_status; a.completed_at = args.p_status === 'Done' ? new Date().toISOString() : null; return { data: null, error: null }; }
+      if (name === 'set_observation_risk') {
+        const o = db.observations.find(x => x.id === args.p_id);
+        Object.assign(o, { severity: args.p_severity, likelihood: args.p_likelihood, risk_score: args.p_severity * args.p_likelihood });
+        return { data: null, error: null };
+      }
+      if (name === 'save_inspection_template') {
+        const items = args.p_items.map((x, k) => ({ id: x.id || 'n' + Date.now() + k, text: x.text }));
+        if (args.p_id) Object.assign(db.inspection_templates.find(x => x.id === args.p_id), { title: args.p_title, items, active: args.p_active });
+        else db.inspection_templates.push({ id: 'n' + Date.now(), title: args.p_title, items, active: args.p_active });
+        return { data: 'x', error: null };
+      }
+      if (name === 'submit_inspection') {
+        const tpl = db.inspection_templates.find(x => x.id === args.p_template);
+        const results = tpl.items.map(it => ({ ...it, ...(args.p_results.find(r => r.id === it.id) || { result: 'na', note: '' }) }));
+        const ref = `INS-DEMO-${db.inspections.length + 1}`;
+        db.inspections.unshift({ id: 'i' + Date.now(), ref, template_id: tpl.id, template_title: tpl.title, area: args.p_area, inspector_name: args.p_inspector,
+          inspected_on: args.p_date, results, total: results.filter(r => r.result !== 'na').length, passed: results.filter(r => r.result === 'ok').length,
+          failed: results.filter(r => r.result === 'fail').length, note: args.p_note, site: db.sites.find(x => x.id === args.p_site) || null });
+        return { data: ref, error: null };
+      }
+      if (name === 'save_investigation') {
+        const row = { observation_id: args.p_observation, title: args.p_title, site_id: args.p_site, site: db.sites.find(x => x.id === args.p_site) || null,
+          incident_date: args.p_date, description: args.p_description, team: args.p_team, whys: args.p_whys, root_cause: args.p_root_cause,
+          cause_category: args.p_category, status: args.p_status };
+        if (args.p_id) Object.assign(db.investigations.find(x => x.id === args.p_id), row);
+        else db.investigations.unshift({ id: 'v' + Date.now(), ref: `INV-DEMO-${db.investigations.length + 1}`, created_at: new Date().toISOString(), ...row });
+        return { data: 'x', error: null };
+      }
       if (name === 'track_observation') {
         const o = db.observations.find(x => x.ref.toUpperCase() === String(args.p_ref).trim().toUpperCase());
         if (!o) return { data: null, error: null };
