@@ -4,7 +4,7 @@ name: Publish web app (GitHub Pages)
 #   https://kq03724-ship-it.github.io/Observtion-Amran/
 on:
   push:
-    branches: [main, claude/project-thread-fpecwf]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
