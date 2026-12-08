@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Panel } from '../components/Masthead.jsx';
 import Icon from '../components/Icon.jsx';
 import CountUp from '../components/CountUp.jsx';
 import { fmtDate } from '../lib/lang';
 
-// Database role values stay as they are ('viewer' is shown as Employee / موظف).
+// Database role values stay as they are ('viewer' = view-only: sees all data, changes nothing).
 export const ROLES = ['admin', 'supervisor', 'viewer'];
-const EMPTY = { full_name: '', email: '', role: 'viewer' };
+const EMPTY = { full_name: '', email: '', role: 'viewer', password: '' };
+
+/** A random password: 12 characters, no look-alike letters, from the browser's secure generator. */
+export function newPassword() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const n = crypto.getRandomValues(new Uint32Array(12));
+  return Array.from(n, x => abc[x % abc.length]).join('');
+}
 
 /**
  * Admin-only page: invite users and set their role or switch them off.
@@ -17,6 +24,7 @@ export default function Users({ sb, t, lang, onSessionEnd }) {
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState('');      // '' | 'invite' | user id being saved
   const [msg, setMsg] = useState({ kind: '', text: '' });
+  const [pw, setPw] = useState({ id: '', value: '' });  // row whose new password is being set
   const endRef = useRef(onSessionEnd);
   endRef.current = onSessionEnd;  // a ref, so a new parent callback never re-runs the loading effect
   const errText = code => t('usrErr')[code] || t('usrErr').server;
@@ -46,7 +54,7 @@ export default function Users({ sb, t, lang, onSessionEnd }) {
     const r = await call({ action: 'invite', ...form });
     setBusy('');
     if (r.error) { setMsg({ kind: 'bad', text: errText(r.error) }); return; }
-    setMsg({ kind: 'ok', text: `${t('usrInvited')} ${form.email.trim()}` });
+    setMsg({ kind: 'ok', text: `${form.password ? t('usrCreated') : t('usrInvited')} ${form.email.trim()}` });
     setForm(EMPTY);
     refresh();
   }
@@ -66,6 +74,16 @@ export default function Users({ sb, t, lang, onSessionEnd }) {
     const r = await call({ action: 'send_link', id: u.id });
     setBusy('');
     setMsg(r.error ? { kind: 'bad', text: errText(r.error) } : { kind: 'ok', text: `${t('usrLinkSent')} ${u.email}` });
+  }
+
+  async function savePassword(e, u) {
+    e.preventDefault();
+    setBusy(u.id); setMsg({ kind: '', text: '' });
+    const r = await call({ action: 'set_password', id: u.id, password: pw.value });
+    setBusy('');
+    if (r.error) { setMsg({ kind: 'bad', text: errText(r.error) }); return; }
+    setPw({ id: '', value: '' });
+    setMsg({ kind: 'ok', text: `${t('usrPwSaved')} ${u.email}` });
   }
 
   const list = users || [];
@@ -89,9 +107,15 @@ export default function Users({ sb, t, lang, onSessionEnd }) {
             <select value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
               {ROLES.map(r => <option key={r} value={r}>{t('usrRoles')[r]}</option>)}
             </select></label>
-          <button type="submit" className="btn primary sm usr-send" disabled={busy === 'invite'}>{busy === 'invite' ? t('usrSending') : t('usrSend')}</button>
+          <label className="fld usr-pw"><span>{t('usrPw')}</span>
+            <span className="pw-row">
+              <input type="text" minLength={8} maxLength={72} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} dir="ltr" autoComplete="new-password" />
+              <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, password: newPassword() })}>{t('usrGen')}</button>
+            </span></label>
+          <button type="submit" className="btn primary sm usr-send" disabled={busy === 'invite'}>
+            {busy === 'invite' ? t('usrSending') : form.password ? t('usrCreate') : t('usrSend')}</button>
         </form>
-        <p className="usr-help">{t('usrInviteNote')}</p>
+        <p className="usr-help">{form.password ? t('usrPwNote') : t('usrInviteNote')}</p>
         <p className="usr-help">{t('usrRoleHelp')}</p>
       </Panel>
 
@@ -104,8 +128,8 @@ export default function Users({ sb, t, lang, onSessionEnd }) {
               <thead><tr><th scope="col">{t('usrName')}</th><th scope="col">{t('usrEmail')}</th><th scope="col">{t('usrRole')}</th>
                 <th scope="col">{t('usrStatus')}</th><th scope="col">{t('usrLast')}</th><th scope="col">{t('usrTools')}</th></tr></thead>
               <tbody>
-                {list.map(u => (
-                  <tr key={u.id} className={u.active ? '' : 'usr-off'} aria-busy={busy === u.id}>
+                {list.map(u => (<Fragment key={u.id}>
+                  <tr className={u.active ? '' : 'usr-off'} aria-busy={busy === u.id}>
                     <td dir="auto"><b>{u.full_name || '—'}</b>{u.me && <span className="badge usr-you">{t('usrYou')}</span>}</td>
                     <td dir="ltr" className="usr-mail">{u.email}</td>
                     <td>
@@ -128,9 +152,25 @@ export default function Users({ sb, t, lang, onSessionEnd }) {
                       {u.active && (
                         <button type="button" className="btn sm ghost" disabled={busy === u.id} onClick={() => sendLink(u)}>{t('usrLink')}</button>
                       )}
+                      {u.active && pw.id !== u.id && (
+                        <button type="button" className="btn sm ghost" disabled={busy === u.id} onClick={() => setPw({ id: u.id, value: newPassword() })}>{t('usrSetPw')}</button>
+                      )}
                     </td>
                   </tr>
-                ))}
+                  {pw.id === u.id && (
+                    <tr className="usr-pw-row"><td colSpan={6}>
+                      <form className="pw-row" onSubmit={e => savePassword(e, u)}>
+                        <label className="sr-only" htmlFor={`pw-${u.id}`}>{t('usrSetPw')} — {u.email}</label>
+                        <input id={`pw-${u.id}`} type="text" required minLength={8} maxLength={72} dir="ltr" autoComplete="new-password"
+                          value={pw.value} onChange={e => setPw({ ...pw, value: e.target.value })} />
+                        <button type="button" className="btn ghost sm" onClick={() => setPw({ ...pw, value: newPassword() })}>{t('usrGen')}</button>
+                        <button type="submit" className="btn primary sm" disabled={busy === u.id}>{t('usrPwSave')}</button>
+                        <button type="button" className="btn ghost sm" onClick={() => setPw({ id: '', value: '' })}>{t('cancel')}</button>
+                      </form>
+                      <p className="usr-help">{t('usrPwGive')}</p>
+                    </td></tr>
+                  )}
+                </Fragment>))}
               </tbody>
             </table>
           </div>

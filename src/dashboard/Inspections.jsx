@@ -8,7 +8,7 @@ const pct = i => (i.total ? Math.round((i.passed / i.total) * 100) : 0);
 const RES = ['ok', 'fail', 'na'];
 
 /** Inspection checklists (templates), running an inspection against one, and the log of past inspections. */
-export default function Inspections({ t, lang, ready, sites, templates, inspections, who, onSaveTemplate, onSubmit }) {
+export default function Inspections({ t, lang, ready, sites, templates, inspections, who, onSaveTemplate, onSubmit, canEdit = true }) {
   const [tab, setTab] = useState('log');          // log | new | lists
   const [editing, setEditing] = useState(null);   // template being edited, or {} for a new one
   const [saved, setSaved] = useState('');
@@ -32,8 +32,8 @@ export default function Inspections({ t, lang, ready, sites, templates, inspecti
             <button type="button" key={k} className={tab === k ? 'on' : ''} aria-pressed={tab === k} onClick={() => { setTab(k); setEditing(null); }}>{l}</button>
           ))}
         </div>
-        {tab !== 'new' && active.length > 0 && <button type="button" className="btn primary sm" onClick={() => { setTab('new'); setSaved(''); }}>+ {t('insNew')}</button>}
-        {tab === 'lists' && !editing && <button type="button" className="btn primary sm" onClick={() => setEditing({})}>+ {t('insTplNew')}</button>}
+        {canEdit && tab !== 'new' && active.length > 0 && <button type="button" className="btn primary sm" onClick={() => { setTab('new'); setSaved(''); }}>+ {t('insNew')}</button>}
+        {canEdit && tab === 'lists' && !editing && <button type="button" className="btn primary sm" onClick={() => setEditing({})}>+ {t('insTplNew')}</button>}
       </div>
       {saved && <p className="note ok" role="status">{t('insSaved')} <b dir="ltr">{saved}</b></p>}
 
@@ -74,7 +74,7 @@ export default function Inspections({ t, lang, ready, sites, templates, inspecti
             <>
               <img className="illus" src="./illustrations/empty-observations.svg" alt="" width="220" height="165" />
               <p className="empty">{templates.length ? t('insNone') : t('insTplNone')}</p>
-              {!templates.length && <p className="center"><button type="button" className="btn primary sm" onClick={() => { setTab('lists'); setEditing({}); }}>+ {t('insTplNew')}</button></p>}
+              {canEdit && !templates.length && <p className="center"><button type="button" className="btn primary sm" onClick={() => { setTab('lists'); setEditing({}); }}>+ {t('insTplNew')}</button></p>}
             </>
           )}
         </Panel>
@@ -90,7 +90,7 @@ export default function Inspections({ t, lang, ready, sites, templates, inspecti
                 {templates.map(x => (
                   <li key={x.id} className={x.active ? '' : 'off'}>
                     <div><b dir="auto">{x.title}</b><small>{x.items.length} {t('insItems')}{!x.active && ` · ${t('insTplActive')}: ✕`}</small></div>
-                    <button type="button" className="btn ghost sm" onClick={() => setEditing(x)}>{t('insTplEdit')}</button>
+                    {canEdit && <button type="button" className="btn ghost sm" onClick={() => setEditing(x)}>{t('insTplEdit')}</button>}
                   </li>
                 ))}
               </ul>

@@ -8,7 +8,7 @@ import { isLate } from './stats.js';
 export const CA_STATES = ['Open', 'In Progress', 'Done'];
 
 /** Every corrective action across all reports, with quick status changes. */
-export default function Actions({ actions, reports, t, word, lang, onOpen, onStatus, ready }) {
+export default function Actions({ actions, reports, t, word, lang, onOpen, onStatus, ready, canEdit = true }) {
   const [fs, setFs] = useState('');
   const [err, setErr] = useState('');
   const byId = useMemo(() => Object.fromEntries(reports.map(r => [r.id, r])), [reports]);
@@ -44,7 +44,7 @@ export default function Actions({ actions, reports, t, word, lang, onOpen, onSta
                       <td dir="auto">{a.owner_name}</td>
                       <td>{fmtDate(a.due_date, lang)}{late && <span className="late-tag">{t('caOverdue')}</span>}</td>
                       <td>
-                        <select className={`ca-st ${a.status.replace(' ', '')}`} value={a.status} aria-label={t('caStatus')}
+                        <select className={`ca-st ${a.status.replace(' ', '')}`} value={a.status} aria-label={t('caStatus')} disabled={!canEdit}
                           onChange={async e => setErr(await onStatus(a.id, e.target.value))}>
                           {CA_STATES.map(v => <option key={v} value={v}>{word('caStates', v)}</option>)}
                         </select>

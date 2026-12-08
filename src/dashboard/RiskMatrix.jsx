@@ -33,7 +33,7 @@ export function RiskMatrix({ reports, t }) {
 }
 
 /** Severity × likelihood picker for one report. */
-export function RiskBox({ r, t, word, onSave }) {
+export function RiskBox({ r, t, word, onSave, ro }) {
   const [s, setS] = useState(r.severity || '');
   const [l, setL] = useState(r.likelihood || '');
   const [err, setErr] = useState('');
@@ -51,12 +51,12 @@ export function RiskBox({ r, t, word, onSave }) {
       <h3>{t('risk')}</h3>
       <div className="row2">
         <label><span>{t('severity')}</span>
-          <select required value={s} onChange={e => setS(e.target.value)}>
+          <select required disabled={ro} value={s} onChange={e => setS(e.target.value)}>
             <option value="">—</option>
             {N.map(n => <option key={n} value={n}>{n} · {t('sevScale')[n - 1]}</option>)}
           </select></label>
         <label><span>{t('likelihood')}</span>
-          <select required value={l} onChange={e => setL(e.target.value)}>
+          <select required disabled={ro} value={l} onChange={e => setL(e.target.value)}>
             <option value="">—</option>
             {N.map(n => <option key={n} value={n}>{n} · {t('likScale')[n - 1]}</option>)}
           </select></label>
@@ -64,7 +64,7 @@ export function RiskBox({ r, t, word, onSave }) {
       <div className="risk-out">
         {lvl ? <><span className={`badge ${lvl.toLowerCase()}`}>{word('sev', lvl)}</span><span>{t('riskScore')}: <b>{s * l}</b> / 25</span></>
           : <span className="muted">{t('riskNone')}</span>}
-        <button type="submit" className="btn primary sm" disabled={busy || !lvl || !changed}>{t('riskSave')}</button>
+        {!ro && <button type="submit" className="btn primary sm" disabled={busy || !lvl || !changed}>{t('riskSave')}</button>}
       </div>
       <p className="err" role="alert">{err}</p>
     </form>

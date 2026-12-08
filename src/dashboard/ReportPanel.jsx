@@ -9,7 +9,7 @@ import { isLate, severity as sevOf } from './stats.js';
 import { RiskBox } from './RiskMatrix.jsx';
 
 /** Side panel with one report's full details, its evidence and the status change (with the required closing comment). */
-export default function ReportPanel({ r, files, t, word, lang, onClose, onStatus, onFile, acts, log, ready, onAddAction, onActionStatus, onRisk, invs = [], ready2, onInvestigate }) {
+export default function ReportPanel({ r, files, t, word, lang, onClose, onStatus, onFile, acts, log, ready, onAddAction, onActionStatus, onRisk, invs = [], ready2, onInvestigate, canEdit = true }) {
   const box = useRef(null);
   const [status, setStatus] = useState(r.status);
   const [comment, setComment] = useState('');
@@ -70,16 +70,16 @@ export default function ReportPanel({ r, files, t, word, lang, onClose, onStatus
             ))}
           </div>
         )}
-        <RiskBox key={r.id} r={r} t={t} word={word} onSave={onRisk} />
+        <RiskBox key={r.id} r={r} t={t} word={word} onSave={onRisk} ro={!canEdit} />
         {ready2 && (
           <div className="panel-sec">
             <h3>{t('nav').investigations}</h3>
             {invs.map(i => <p key={i.id} className="inv-mini"><b dir="ltr">{i.ref}</b> <span dir="auto">{i.title}</span> <span className={`badge ${i.status === 'Open' ? 'medium' : 'low'}`}>{word('invStates', i.status)}</span></p>)}
-            <button type="button" className="btn ghost add-ca inv-start" onClick={onInvestigate}>+ {t('invStart')}</button>
+            {canEdit && <button type="button" className="btn ghost add-ca inv-start" onClick={onInvestigate}>+ {t('invStart')}</button>}
           </div>
         )}
-        {ready && <ActionsBox acts={acts} t={t} word={word} lang={lang} onAdd={onAddAction} onStatus={onActionStatus} />}
-        <form className="status-form" onSubmit={save}>
+        {ready && <ActionsBox acts={acts} t={t} word={word} lang={lang} onAdd={onAddAction} onStatus={onActionStatus} ro={!canEdit} />}
+        {canEdit && <form className="status-form" onSubmit={save}>
           <label><span>{t('status')}</span>
             <select value={status} onChange={e => { setStatus(e.target.value); setErr(''); }}>
               {STATES.map(v => <option key={v} value={v}>{word('states', v)}</option>)}
@@ -94,14 +94,14 @@ export default function ReportPanel({ r, files, t, word, lang, onClose, onStatus
             <button type="button" className="btn ghost" onClick={onClose}>{t('cancel')}</button>
             <button type="submit" className="btn primary" disabled={saving || status === r.status}>{t('save')}</button>
           </div>
-        </form>
+        </form>}
       </aside>
     </div>
   );
 }
 
 /** Corrective actions of one report: list with status, plus a short form to add one. */
-function ActionsBox({ acts, t, word, lang, onAdd, onStatus }) {
+function ActionsBox({ acts, t, word, lang, onAdd, onStatus, ro }) {
   const blank = { title: '', owner_name: '', owner_email: '', due_date: '' };
   const [n, setN] = useState(blank);
   const [adding, setAdding] = useState(false);
@@ -123,7 +123,7 @@ function ActionsBox({ acts, t, word, lang, onAdd, onStatus }) {
             <li key={a.id} className={isLate(a, today) ? 'late' : ''}>
               <div><b dir="auto">{a.title}</b>
                 <small><span dir="auto">{a.owner_name}</span> · {fmtDate(a.due_date, lang)}{isLate(a, today) && <span className="late-tag">{t('caOverdue')}</span>}</small></div>
-              <select className={`ca-st ${a.status.replace(' ', '')}`} value={a.status} aria-label={t('caStatus')} onChange={async e => setErr(await onStatus(a.id, e.target.value))}>
+              <select className={`ca-st ${a.status.replace(' ', '')}`} value={a.status} aria-label={t('caStatus')} disabled={ro} onChange={async e => setErr(await onStatus(a.id, e.target.value))}>
                 {CA_STATES.map(v => <option key={v} value={v}>{word('caStates', v)}</option>)}
               </select>
             </li>
@@ -140,7 +140,7 @@ function ActionsBox({ acts, t, word, lang, onAdd, onStatus }) {
           <label><span>{t('caEmail')}</span><input type="email" dir="ltr" maxLength={200} value={n.owner_email} onChange={e => setN({ ...n, owner_email: e.target.value })} /></label>
           <div className="row"><button type="button" className="btn ghost" onClick={() => setAdding(false)}>{t('cancel')}</button><button type="submit" className="btn primary sm">{t('caSave')}</button></div>
         </form>
-      ) : <button type="button" className="btn ghost add-ca" onClick={() => setAdding(true)}>+ {t('caAdd')}</button>}
+      ) : !ro && <button type="button" className="btn ghost add-ca" onClick={() => setAdding(true)}>+ {t('caAdd')}</button>}
       <p className="err" role="alert">{err}</p>
     </div>
   );
