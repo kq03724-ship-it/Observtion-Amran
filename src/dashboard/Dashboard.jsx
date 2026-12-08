@@ -3,13 +3,14 @@ import { T } from './i18n.js';
 import { makeClient } from '../lib/supabase';
 import { siteLabel } from '../lib/sites';
 import { useLang } from '../lib/lang';
-import { go } from '../lib/route';
+import { go, authLink, clearAuthLink } from '../lib/route';
 import { gsap, reducedMotion, scrollTop, ScrollTrigger } from '../lib/motion';
 import Icon from '../components/Icon.jsx';
 import { LangButton } from '../components/Brand.jsx';
 import Masthead, { Footband } from '../components/Masthead.jsx';
 import Actions from './Actions.jsx';
-import Login from './Login.jsx';
+import Login, { SetPassword } from './Login.jsx';
+import Users from './Users.jsx';
 import Overview from './Overview.jsx';
 import AnalyticsPage from './AnalyticsPage.jsx';
 import Reports, { NO_FILTER } from './Reports.jsx';
@@ -29,19 +30,21 @@ const PAGES = [
   { id: 'inspections', icon: 'shield' },
   { id: 'investigations', icon: 'search' },
   { id: 'analytics', icon: 'chart' },
+  { id: 'users', icon: 'user', admin: true },  // shown to active admins only
 ];
 
 export default function Dashboard({ page }) {
   const [lang, toggleLang] = useLang(TITLES);
   const t = k => T[lang][k];
   const word = (group, v) => T[lang][group][v] || v;  // database values are English; show them in the chosen language
-  const current = PAGES.some(p => p.id === page) ? page : 'overview';
 
   const [session, setSession] = useState(undefined);  // undefined = still checking
   const [reports, setReports] = useState([]);
   const [files, setFiles] = useState({});
   const [who, setWho] = useState('');
   const [roleNote, setRoleNote] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [link, setLink] = useState(authLink);  // set when the page was opened from an invitation / reset email
   const [loadErr, setLoadErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState(NO_FILTER);
@@ -56,6 +59,8 @@ export default function Dashboard({ page }) {
   const [ready2, setReady2] = useState(true);     // false until the phase 2 tables exist
   const [invFor, setInvFor] = useState(null);     // report id to start an investigation from
   const body = useRef(null);
+  const pages = PAGES.filter(p => !p.admin || isAdmin);
+  const current = pages.some(p => p.id === page) ? page : 'overview';
 
   const load = useCallback(async () => {
     if (!sb) { setSession(null); return; }
@@ -93,6 +98,7 @@ export default function Dashboard({ page }) {
     setFiles(byReport);
     setWho(p?.full_name || session.user.email);
     setRoleNote(!(p && p.active && ['admin', 'supervisor'].includes(p.role)));
+    setIsAdmin(!!(p && p.active && p.role === 'admin'));
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -175,7 +181,11 @@ export default function Dashboard({ page }) {
   }
 
   if (session === undefined) return <div className="boot" aria-busy="true" />;
-  if (!session) return <Login sb={sb} t={t} lang={lang} toggleLang={toggleLang} onIn={load} />;
+  if (session && link && link !== 'error') {
+    return <SetPassword sb={sb} t={t} lang={lang} toggleLang={toggleLang} onDone={() => { clearAuthLink(); setLink(null); go('/dashboard'); load(); }} />;
+  }
+  if (!session) return <Login sb={sb} t={t} lang={lang} toggleLang={toggleLang} linkError={link === 'error'}
+    onIn={() => { clearAuthLink(); setLink(null); load(); }} />;
 
   const byObs = actions.reduce((m, a) => ((m[a.observation_id] ||= []).push(a), m), {});
   const common = { reports, files, t, word, lang, onOpen: setOpen, goto, actions, byObs, ready, invs, insp };
@@ -184,7 +194,7 @@ export default function Dashboard({ page }) {
     <div className="dash">
       <nav className="rail" aria-label={t('heading')}>
         <a className="rail-brand" href="#/" aria-label={t('home')}><img src="./brand/refiq-icon-160.png" alt="" width="44" height="44" /></a>
-        {PAGES.map(p => (
+        {pages.map(p => (
           <a key={p.id} href={`#/dashboard/${p.id}`} className={`rail-link${p.id === current ? ' on' : ''}`} aria-current={p.id === current ? 'page' : undefined}>
             <Icon name={p.icon} /><span>{t('nav')[p.id]}</span>
           </a>
@@ -205,6 +215,7 @@ export default function Dashboard({ page }) {
           {loadErr && <p className="note bad" role="alert">{t('loadFail')}: {loadErr}</p>}
           {current === 'overview' && <Overview s={s} {...common} />}
           {current === 'analytics' && <AnalyticsPage {...common} />}
+          {current === 'users' && isAdmin && <Users sb={sb} t={t} lang={lang} />}
           {current === 'reports' && <Reports {...common} f={f} setF={setF} />}
           {current === 'actions' && <Actions {...common} onStatus={setActionStatus} />}
           {current === 'inspections' && <Inspections t={t} lang={lang} ready={ready2} sites={sites} templates={tpls} inspections={insp} who={who}
