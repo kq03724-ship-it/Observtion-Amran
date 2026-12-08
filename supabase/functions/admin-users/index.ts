@@ -24,7 +24,17 @@ const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const fail = (status: number, code: string) => reply(status, { error: code });
 
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+// Projects on the new API keys get a secret key (sb_secret_…) in SUPABASE_SECRET_KEYS; older ones only have the legacy service_role JWT.
+function serverKey() {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
+    const k = keys.default || Object.values(keys)[0];
+    if (typeof k === 'string' && k) return k;
+  } catch { /* fall back below */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+}
+
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, serverKey(), {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
@@ -46,7 +56,7 @@ Deno.serve(async req => {
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!jwt) return fail(401, 'signin');
   const { data: who, error: whoErr } = await admin.auth.getUser(jwt);
-  if (whoErr || !who?.user) return fail(401, 'signin');
+  if (whoErr || !who?.user) { console.error('admin-users auth', whoErr?.status, whoErr?.message); return fail(401, 'signin'); }
   const me = who.user.id;
 
   // 2. Only an active admin may continue.
