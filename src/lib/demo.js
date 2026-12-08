@@ -70,6 +70,7 @@ function table(name) {
 
 export function demoClient() {
   const session = { user: { id: 'demo', email: 'demo@amran' } };
+  db.profiles[0].role = window.HSE?.demoRole || 'admin';  // lets the preview show the view-only role too
   return {
     auth: { getSession: async () => ({ data: { session } }), signInWithPassword: async () => ({ error: null }), signOut: async () => ({}) },
     from: table,
@@ -125,6 +126,38 @@ export function demoClient() {
           actions_total: acts.length, actions_done: acts.filter(a => a.status === 'Done').length }, error: null };
       }
       return { data: 'DEMO-0042', error: null };
+    },
+    // Stand-in for the admin-users server function, so the Users page can be tried without a backend.
+    functions: {
+      invoke: async (name, { body }) => {
+        const users = db.demo_users ||= [
+          { id: 'demo', email: 'demo@amran', full_name: 'Demo admin', role: 'admin', active: true, last_sign_in_at: new Date().toISOString(), pending: false, me: true },
+          { id: 'u2', email: 'supervisor@example.com', full_name: 'Site supervisor', role: 'supervisor', active: true, last_sign_in_at: null, pending: true },
+        ];
+        const fail = code => ({ data: null, error: { name: 'FunctionsHttpError', message: 'non-2xx', context: { status: 400, json: async () => ({ error: code }) } } });
+        const okPw = v => typeof v === 'string' && v.length >= 8 && v.length <= 72;
+        if (name !== 'admin-users') return fail('bad_request');
+        if (body.action === 'list') return { data: { users: users.map(u => ({ ...u })) }, error: null };
+        if (body.action === 'invite') {
+          const email = String(body.email || '').trim().toLowerCase();
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return fail('bad_email');
+          if (String(body.full_name || '').trim().length < 2) return fail('bad_name');
+          if (body.password && !okPw(body.password)) return fail('bad_password');
+          if (users.some(u => u.email === email)) return fail('exists');
+          users.push({ id: 'u' + Date.now(), email, full_name: body.full_name.trim(), role: body.role, active: true, last_sign_in_at: null, pending: true });
+          return { data: { ok: true }, error: null };
+        }
+        const u = users.find(x => x.id === body.id);
+        if (!u) return fail('not_found');
+        if (body.action === 'update') {
+          if (u.me && ((body.role && body.role !== 'admin') || body.active === false)) return fail('self');
+          ['full_name', 'role', 'active'].forEach(k => { if (k in body) u[k] = body[k]; });
+          return { data: { ok: true }, error: null };
+        }
+        if (body.action === 'send_link') return { data: { ok: true }, error: null };
+        if (body.action === 'set_password') return okPw(body.password) ? { data: { ok: true }, error: null } : fail('bad_password');
+        return fail('bad_request');
+      },
     },
     storage: { from: () => ({ upload: async () => ({ error: null }), createSignedUrl: async () => ({ error: { message: 'Preview mode: files are not stored.' } }) }) },
   };

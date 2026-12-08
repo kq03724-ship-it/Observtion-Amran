@@ -42,8 +42,7 @@ export default function Dashboard({ page }) {
   const [reports, setReports] = useState([]);
   const [files, setFiles] = useState({});
   const [who, setWho] = useState('');
-  const [roleNote, setRoleNote] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [role, setRole] = useState('');            // admin | supervisor | viewer, '' = no active role
   const [link, setLink] = useState(authLink);  // set when the page was opened from an invitation / reset email
   const [loadErr, setLoadErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,8 +58,9 @@ export default function Dashboard({ page }) {
   const [ready2, setReady2] = useState(true);     // false until the phase 2 tables exist
   const [invFor, setInvFor] = useState(null);     // report id to start an investigation from
   const body = useRef(null);
-  const pages = PAGES.filter(p => !p.admin || isAdmin);
+  const pages = PAGES.filter(p => !p.admin || role === 'admin');
   const current = pages.some(p => p.id === page) ? page : 'overview';
+  const canEdit = role === 'admin' || role === 'supervisor';
 
   const load = useCallback(async () => {
     if (!sb) { setSession(null); return; }
@@ -97,8 +97,7 @@ export default function Dashboard({ page }) {
     setReports(obs.data.map(r => (r.site ? { ...r, site: { ...r.site, name: siteLabel(r.site.name) } } : r)));
     setFiles(byReport);
     setWho(p?.full_name || session.user.email);
-    setRoleNote(!(p && p.active && ['admin', 'supervisor'].includes(p.role)));
-    setIsAdmin(!!(p && p.active && p.role === 'admin'));
+    setRole(p && p.active && ['admin', 'supervisor', 'viewer'].includes(p.role) ? p.role : '');
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -112,6 +111,7 @@ export default function Dashboard({ page }) {
     return () => tw.kill();
   }, [current, session]);
   useEffect(() => { const id = setTimeout(() => ScrollTrigger.refresh(), 150); return () => clearTimeout(id); }, [reports.length, lang]);
+
 
   const s = useMemo(() => summarize(reports, lang, 6, actions), [reports, lang, actions]);
 
@@ -211,17 +211,18 @@ export default function Dashboard({ page }) {
         </Masthead>
 
         <main className="dash-wrap dash-main" ref={body}>
-          {roleNote && <p className="note warn" role="status">{t('roleNote')}</p>}
+          {!busy && !role && who && <p className="note warn" role="status">{t('roleNote')}</p>}
+          {role === 'viewer' && <p className="note" role="status">{t('readOnly')}</p>}
           {loadErr && <p className="note bad" role="alert">{t('loadFail')}: {loadErr}</p>}
           {current === 'overview' && <Overview s={s} {...common} />}
           {current === 'analytics' && <AnalyticsPage {...common} />}
-          {current === 'users' && isAdmin && <Users sb={sb} t={t} lang={lang} />}
+          {current === 'users' && role === 'admin' && <Users sb={sb} t={t} lang={lang} />}
           {current === 'reports' && <Reports {...common} f={f} setF={setF} />}
-          {current === 'actions' && <Actions {...common} onStatus={setActionStatus} />}
+          {current === 'actions' && <Actions {...common} onStatus={setActionStatus} canEdit={canEdit} />}
           {current === 'inspections' && <Inspections t={t} lang={lang} ready={ready2} sites={sites} templates={tpls} inspections={insp} who={who}
-            onSaveTemplate={saveTemplate} onSubmit={submitInspection} />}
+            onSaveTemplate={saveTemplate} onSubmit={submitInspection} canEdit={canEdit} />}
           {current === 'investigations' && <Investigations t={t} word={word} lang={lang} ready={ready2} sites={sites} reports={reports} investigations={invs}
-            onSave={saveInvestigation} preset={invFor} clearPreset={() => setInvFor(null)} onOpen={setOpen} />}
+            onSave={saveInvestigation} preset={invFor} clearPreset={() => setInvFor(null)} onOpen={setOpen} canEdit={canEdit} />}
         </main>
         <Footband lang={lang} />
       </div>
@@ -230,7 +231,7 @@ export default function Dashboard({ page }) {
         acts={byObs[open.id] || []} log={log.filter(l => l.observation_id === open.id)}
         onClose={() => setOpen(null)} onStatus={changeStatus} onFile={openFile} onAddAction={a => addAction(open, a)} onActionStatus={setActionStatus}
         onRisk={(sv, lk) => setRisk(open, sv, lk)} invs={invs.filter(i => i.observation_id === open.id)} ready2={ready2}
-        onInvestigate={() => { setInvFor(open.id); setOpen(null); go('/dashboard/investigations'); }} />}
+        onInvestigate={() => { setInvFor(open.id); setOpen(null); go('/dashboard/investigations'); }} canEdit={canEdit} />}
     </div>
   );
 }

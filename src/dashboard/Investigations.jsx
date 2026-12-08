@@ -8,7 +8,7 @@ import { fmtDate } from '../lib/lang';
 export const CATS = ['People', 'Equipment', 'Procedure', 'Environment', 'Management', 'Other'];
 
 /** Incident investigations with a 5-Whys root cause analysis, optionally linked to a report. */
-export default function Investigations({ t, word, lang, ready, sites, reports, investigations, onSave, preset, clearPreset, onOpen }) {
+export default function Investigations({ t, word, lang, ready, sites, reports, investigations, onSave, preset, clearPreset, onOpen, canEdit = true }) {
   const [edit, setEdit] = useState(null);  // null = list, {} = new, row = editing
   const byId = useMemo(() => Object.fromEntries(reports.map(r => [r.id, r])), [reports]);
 
@@ -34,10 +34,10 @@ export default function Investigations({ t, word, lang, ready, sites, reports, i
         ))}
       </div>
       <div className="page-tools">
-        {!edit && <button type="button" className="btn primary sm" onClick={() => setEdit({})}>+ {t('invNew')}</button>}
+        {canEdit && !edit && <button type="button" className="btn primary sm" onClick={() => setEdit({})}>+ {t('invNew')}</button>}
       </div>
 
-      {edit && <InvForm key={edit.id || 'new'} t={t} word={word} inv={edit} sites={sites} reports={reports}
+      {edit && <InvForm key={edit.id || 'new'} t={t} word={word} inv={edit} sites={sites} reports={reports} ro={!canEdit}
         onCancel={() => setEdit(null)} onSave={async v => { const msg = await onSave(v); if (!msg) setEdit(null); return msg; }} />}
 
       <div className="viz-grid">
@@ -77,7 +77,7 @@ export default function Investigations({ t, word, lang, ready, sites, reports, i
   );
 }
 
-function InvForm({ t, word, inv, sites, reports, onSave, onCancel }) {
+function InvForm({ t, word, inv, sites, reports, onSave, onCancel, ro }) {
   const today = new Date().toISOString().slice(0, 10);
   const [v, setV] = useState({
     title: inv.title || '', observation_id: inv.observation_id || '', site_id: inv.site_id || '', incident_date: inv.incident_date || '',
@@ -98,6 +98,7 @@ function InvForm({ t, word, inv, sites, reports, onSave, onCancel }) {
   return (
     <Panel icon={<Icon name="search" />} title={inv.id ? inv.ref : t('invNew')}>
       <form className="ca-form inv-form" onSubmit={save}>
+        <fieldset className="bare" disabled={ro}>
         <label><span>{t('invTitle')}</span><input dir="auto" required minLength={3} maxLength={200} value={v.title} onChange={f('title')} /></label>
         <div className="row2">
           <label><span>{t('invReport')}</span>
@@ -133,9 +134,10 @@ function InvForm({ t, word, inv, sites, reports, onSave, onCancel }) {
               {['Open', 'Completed'].map(s => <option key={s} value={s}>{word('invStates', s)}</option>)}
             </select></label>
         </div>
+        </fieldset>
         <p className="err" role="alert">{err}</p>
-        <div className="row"><button type="button" className="btn ghost" onClick={onCancel}>{t('cancel')}</button>
-          <button type="submit" className="btn primary sm" disabled={busy}>{t('invSave')}</button></div>
+        <div className="row"><button type="button" className="btn ghost" onClick={onCancel}>{t(ro ? 'close' : 'cancel')}</button>
+          {!ro && <button type="submit" className="btn primary sm" disabled={busy}>{t('invSave')}</button>}</div>
       </form>
     </Panel>
   );

@@ -346,3 +346,15 @@ table.data tr.late td { background: #fff5f4; }
 .ok-text { color: #0f6b3d !important; }
 @media (max-width: 860px) { .usr-form { grid-template-columns: 1fr 1fr; } .usr-send { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .usr-form { grid-template-columns: 1fr; } }
+
+/* View-only role */
+fieldset.bare { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 10px; }
+select:disabled { opacity: .75; cursor: not-allowed; }
+.usr-form { grid-template-columns: 1.1fr 1.3fr .8fr 1.3fr auto; }
+.pw-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pw-row input { flex: 1 1 150px; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.usr-pw-row td { background: var(--soft); }
+.usr-pw-row .usr-help { margin-top: 6px; }
+@media (max-width: 1100px) { .usr-form { grid-template-columns: 1fr 1fr; } .usr-send { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .usr-form { grid-template-columns: 1fr; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

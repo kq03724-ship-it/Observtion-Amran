@@ -4,9 +4,11 @@
 //
 // Actions (POST JSON body):
 //   { action: 'list' }
-//   { action: 'invite', email, full_name, role }          role: admin | supervisor | viewer (viewer = employee)
+//   { action: 'invite', email, full_name, role, password? } role: admin | supervisor | viewer (view-only)
+//                                                          with a password: the account is created ready to use, no email is sent
 //   { action: 'update', id, role?, active?, full_name? }
 //   { action: 'send_link', id }                            emails a link to set a new password
+//   { action: 'set_password', id, password }               sets a new password directly (8 to 72 characters)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const SITE = 'https://kq03724-ship-it.github.io/Observtion-Amran/';
@@ -26,6 +28,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
+const passOk = (v: unknown) => typeof v === 'string' && v.length >= 8 && v.length <= 72;
 const cleanName = (v: unknown) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
 
 async function activeAdmins(exceptId?: string) {
@@ -77,7 +80,12 @@ Deno.serve(async req => {
         if (!EMAIL.test(email) || email.length > 200) return fail(400, 'bad_email');
         if (full_name.length < 2) return fail(400, 'bad_name');
         if (!ROLES.includes(role)) return fail(400, 'bad_role');
-        const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: SITE, data: { full_name } });
+        const withPassword = body.password !== undefined && body.password !== '';
+        if (withPassword && !passOk(body.password)) return fail(400, 'bad_password');
+        // The built-in Supabase mailer only delivers to the project's own team, so an admin can also set the first password here.
+        const { data, error } = withPassword
+          ? await admin.auth.admin.createUser({ email, password: body.password as string, email_confirm: true, user_metadata: { full_name } })
+          : await admin.auth.admin.inviteUserByEmail(email, { redirectTo: SITE, data: { full_name } });
         if (error) {
           if (/already|registered|exists/i.test(error.message)) return fail(409, 'exists');
           if (/rate|limit/i.test(error.message)) return fail(429, 'rate_limit');
@@ -118,6 +126,14 @@ Deno.serve(async req => {
         if (error || !u?.user?.email) return fail(404, 'not_found');
         const { error: re } = await admin.auth.resetPasswordForEmail(u.user.email, { redirectTo: SITE });
         if (re) return fail(/rate|limit|seconds/i.test(re.message) ? 429 : 500, /rate|limit|seconds/i.test(re.message) ? 'rate_limit' : 'server');
+        return reply(200, { ok: true });
+      }
+
+      case 'set_password': {
+        const id = String(body.id ?? '');
+        if (!passOk(body.password)) return fail(400, 'bad_password');
+        const { error } = await admin.auth.admin.updateUserById(id, { password: body.password as string });
+        if (error) return fail(/not.*found|invalid/i.test(error.message) ? 404 : 500, /not.*found|invalid/i.test(error.message) ? 'not_found' : 'server');
         return reply(200, { ok: true });
       }
 
