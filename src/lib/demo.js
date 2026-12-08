@@ -134,7 +134,7 @@ export function demoClient() {
           { id: 'demo', email: 'demo@amran', full_name: 'Demo admin', role: 'admin', active: true, last_sign_in_at: new Date().toISOString(), pending: false, me: true },
           { id: 'u2', email: 'supervisor@example.com', full_name: 'Site supervisor', role: 'supervisor', active: true, last_sign_in_at: null, pending: true },
         ];
-        const fail = code => ({ data: null, error: { name: 'FunctionsHttpError', message: 'non-2xx', context: { status: 400, json: async () => ({ error: code }) } } });
+        const fail = code => ({ data: null, error: { name: 'FunctionsHttpError', message: 'non-2xx', context: { status: 400, json: async () => ({ error: code }), clone() { return this; } } } });
         const okPw = v => typeof v === 'string' && v.length >= 8 && v.length <= 72;
         if (name !== 'admin-users') return fail('bad_request');
         if (body.action === 'list') return { data: { users: users.map(u => ({ ...u })) }, error: null };
