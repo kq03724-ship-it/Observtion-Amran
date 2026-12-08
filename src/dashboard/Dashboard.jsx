@@ -180,6 +180,8 @@ export default function Dashboard({ page }) {
     await load(); return '';
   }
 
+  function endSession() { sb.auth.signOut({ scope: 'local' }).finally(load); }
+
   if (session === undefined) return <div className="boot" aria-busy="true" />;
   if (session && link && link !== 'error') {
     return <SetPassword sb={sb} t={t} lang={lang} toggleLang={toggleLang} onDone={() => { clearAuthLink(); setLink(null); go('/dashboard'); load(); }} />;
@@ -215,7 +217,7 @@ export default function Dashboard({ page }) {
           {loadErr && <p className="note bad" role="alert">{t('loadFail')}: {loadErr}</p>}
           {current === 'overview' && <Overview s={s} {...common} />}
           {current === 'analytics' && <AnalyticsPage {...common} />}
-          {current === 'users' && isAdmin && <Users sb={sb} t={t} lang={lang} />}
+          {current === 'users' && isAdmin && <Users sb={sb} t={t} lang={lang} onSessionEnd={endSession} />}
           {current === 'reports' && <Reports {...common} f={f} setF={setF} />}
           {current === 'actions' && <Actions {...common} onStatus={setActionStatus} />}
           {current === 'inspections' && <Inspections t={t} lang={lang} ready={ready2} sites={sites} templates={tpls} inspections={insp} who={who}

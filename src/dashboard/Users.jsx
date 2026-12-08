@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Panel } from '../components/Masthead.jsx';
 import Icon from '../components/Icon.jsx';
 import CountUp from '../components/CountUp.jsx';
@@ -12,18 +12,23 @@ const EMPTY = { full_name: '', email: '', role: 'viewer' };
  * Admin-only page: invite users and set their role or switch them off.
  * Everything goes through the "admin-users" server function, which holds the service key and re-checks that the caller is an admin.
  */
-export default function Users({ sb, t, lang }) {
+export default function Users({ sb, t, lang, onSessionEnd }) {
   const [users, setUsers] = useState(null);  // null = loading
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState('');      // '' | 'invite' | user id being saved
   const [msg, setMsg] = useState({ kind: '', text: '' });
+  const endRef = useRef(onSessionEnd);
+  endRef.current = onSessionEnd;  // a ref, so a new parent callback never re-runs the loading effect
   const errText = code => t('usrErr')[code] || t('usrErr').server;
 
   const call = useCallback(async body => {
     const { data, error } = await sb.functions.invoke('admin-users', { body });
     if (!error) return { data };
     let code = error.name === 'FunctionsFetchError' ? 'network' : 'server';
-    try { code = (await error.context.json()).error || code; } catch { /* no JSON body */ }
+    try { code = (await error.context.clone().json()).error || code; } catch { /* no JSON body */ }
+    if (error.context?.status === 401) code = 'signin';
+    // The saved login is no longer valid on the server: go back to the sign-in screen.
+    if (code === 'signin') endRef.current?.();
     return { error: code };
   }, [sb]);
 
